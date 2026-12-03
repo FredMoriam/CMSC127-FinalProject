@@ -154,6 +154,8 @@ guest     1 ─ N  booking  N ─ 1  room_type  1 ─ N  room
 booking   1 ─ N  booking_addon  N ─ 1  addon
 booking   1 ─ N  booking_room   N ─ 1  room
 room_type 1 ─ N  review
+booking   1 ─ N  review   (optional)
+booking   1 ─ N  payment
 staff     1 ─ N  booking  (handled_by)
 staff     1 ─ N  inquiry  (handled_by)
 ```

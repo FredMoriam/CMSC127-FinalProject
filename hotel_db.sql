@@ -247,6 +247,54 @@ CREATE TABLE `room` (
   `status` enum('available','occupied','maintenance') NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+--
+-- Dumping data for table `room`
+--
+
+INSERT INTO `room` (`room_id`, `room_type_id`, `room_number`, `floor`, `status`) VALUES
+(1, 1, '101', 1, 'available'),
+(2, 1, '102', 1, 'available'),
+(3, 1, '103', 1, 'available'),
+(4, 1, '104', 1, 'available'),
+(5, 1, '105', 1, 'available'),
+(6, 1, '106', 1, 'available'),
+(7, 1, '107', 1, 'available'),
+(8, 1, '108', 1, 'available'),
+(9, 1, '109', 1, 'available'),
+(10, 1, '110', 1, 'available'),
+(11, 1, '111', 1, 'available'),
+(12, 1, '112', 1, 'available'),
+(13, 1, '113', 1, 'available'),
+(14, 1, '114', 1, 'available'),
+(15, 1, '115', 1, 'available'),
+(16, 1, '116', 1, 'available'),
+(17, 1, '117', 1, 'available'),
+(18, 1, '118', 1, 'available'),
+(19, 2, '201', 2, 'available'),
+(20, 2, '202', 2, 'available'),
+(21, 2, '203', 2, 'available'),
+(22, 2, '204', 2, 'available'),
+(23, 2, '205', 2, 'available'),
+(24, 2, '206', 2, 'available'),
+(25, 2, '207', 2, 'available'),
+(26, 2, '208', 2, 'available'),
+(27, 2, '209', 2, 'available'),
+(28, 2, '210', 2, 'available'),
+(29, 2, '211', 2, 'available'),
+(30, 2, '212', 2, 'available'),
+(31, 3, '301', 3, 'available'),
+(32, 3, '302', 3, 'available'),
+(33, 3, '303', 3, 'available'),
+(34, 3, '304', 3, 'available'),
+(35, 3, '305', 3, 'available'),
+(36, 3, '306', 3, 'available'),
+(37, 3, '307', 3, 'available'),
+(38, 3, '308', 3, 'available'),
+(39, 4, '401', 4, 'available'),
+(40, 4, '402', 4, 'available'),
+(41, 4, '403', 4, 'available'),
+(42, 4, '404', 4, 'available');
+
 -- --------------------------------------------------------
 
 --
@@ -271,10 +319,10 @@ CREATE TABLE `room_type` (
 --
 
 INSERT INTO `room_type` (`room_type_id`, `code`, `name`, `base_rate`, `max_capacity`, `size_sqm`, `bed_config`, `description`, `photo_path`, `breakfast_included`) VALUES
-(1, 'standard', 'Pine Classic Room', 3500.00, 2, 24, '1 Queen bed', 'Cozy room with pine garden views, hot shower, wool blankets, and free Wi-Fi.', 'images/room-standard.jpg', 0),
+(1, 'standard', 'Pine Classic Room', 3200.00, 2, 24, '1 Queen bed', 'Cozy room with pine garden views, hot shower, wool blankets, and free Wi-Fi.', 'images/room-standard.jpg', 0),
 (2, 'deluxe', 'Deluxe Mountain View', 4800.00, 2, 32, '1 King bed', 'Private balcony facing the Cordillera mountains, plus breakfast for two.', 'images/room-deluxe.jpg', 1),
 (3, 'family', 'Family Highland Room', 6500.00, 4, 40, '2 Double beds', 'Spacious room for families or barkadas overlooking Burnham Park, with breakfast for four.', 'images/room-family.jpg', 1),
-(4, 'suite', 'Session Executive Suite', 9800.00, 3, 58, '1 King + sofa bed', 'Separate living room, electric fireplace, soaking tub, and Baguio night lights view.', 'images/room-suite.jpg', 1);
+(4, 'suite', 'Session Executive Suite', 9800.00, 3, 58, '1 King + sofa bed', 'Separate living room, electric fireplace, soaking tub, and Baguio night lights view.', 'images/room-suite.jpg', 0);
 
 -- --------------------------------------------------------
 
@@ -307,8 +355,7 @@ INSERT INTO `staff` (`staff_id`, `username`, `password_hash`, `full_name`, `role
 --
 ALTER TABLE `addon`
   ADD PRIMARY KEY (`addon_id`),
-  ADD UNIQUE KEY `uq_addon_code` (`code`),
-  ADD UNIQUE KEY `addon_id` (`addon_id`);
+  ADD UNIQUE KEY `uq_addon_code` (`code`);
 
 --
 -- Indexes for table `booking`
@@ -338,8 +385,7 @@ ALTER TABLE `booking_room`
 -- Indexes for table `gallery_photo`
 --
 ALTER TABLE `gallery_photo`
-  ADD PRIMARY KEY (`photo_id`),
-  ADD UNIQUE KEY `photo_id` (`photo_id`);
+  ADD PRIMARY KEY (`photo_id`);
 
 --
 -- Indexes for table `guest`
@@ -388,16 +434,14 @@ ALTER TABLE `room`
 --
 ALTER TABLE `room_type`
   ADD PRIMARY KEY (`room_type_id`),
-  ADD UNIQUE KEY `uq_room_type_code` (`code`),
-  ADD UNIQUE KEY `room_type_id` (`room_type_id`);
+  ADD UNIQUE KEY `uq_room_type_code` (`code`);
 
 --
 -- Indexes for table `staff`
 --
 ALTER TABLE `staff`
   ADD PRIMARY KEY (`staff_id`),
-  ADD UNIQUE KEY `uq_staff_username` (`username`),
-  ADD UNIQUE KEY `staff_id` (`staff_id`);
+  ADD UNIQUE KEY `uq_staff_username` (`username`);
 
 --
 -- AUTO_INCREMENT for dumped tables
@@ -413,7 +457,7 @@ ALTER TABLE `addon`
 -- AUTO_INCREMENT for table `booking`
 --
 ALTER TABLE `booking`
-  MODIFY `booking_id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `booking_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- AUTO_INCREMENT for table `gallery_photo`
@@ -449,13 +493,13 @@ ALTER TABLE `rate_policy`
 -- AUTO_INCREMENT for table `review`
 --
 ALTER TABLE `review`
-  MODIFY `review_id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `review_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
 
 --
 -- AUTO_INCREMENT for table `room`
 --
 ALTER TABLE `room`
-  MODIFY `room_id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `room_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=43;
 
 --
 -- AUTO_INCREMENT for table `room_type`
