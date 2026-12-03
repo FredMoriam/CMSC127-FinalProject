@@ -14,7 +14,7 @@
     <header>
         <nav class="navbar navbar-expand-lg navbar-dark fixed-top hotel-navbar">
             <div class="container">
-                <a class="navbar-brand d-flex align-items-center gap-2" href="index.html">
+                <a class="navbar-brand d-flex align-items-center gap-2" href="index.php">
                     <span class="logo-circle">V</span>
                     <span class="brand-title fw-bold">Vicentenium <small class="gold-text fs-6 fw-normal">Hotel</small></span>
                 </a>
@@ -23,14 +23,14 @@
                 </button>
                 <div class="collapse navbar-collapse" id="mainMenu">
                     <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-1">
-                        <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
-                        <li class="nav-item"><a class="nav-link" href="about.html">About</a></li>
-                        <li class="nav-item"><a class="nav-link" href="rooms.html">Rooms &amp; Rates</a></li>
-                        <li class="nav-item"><a class="nav-link" href="gallery.html">Gallery</a></li>
-                        <li class="nav-item"><a class="nav-link" href="reviews.html">Reviews</a></li>
-                        <li class="nav-item"><a class="nav-link" href="contact.html">Contact</a></li>
+                        <li class="nav-item"><a class="nav-link" href="index.php">Home</a></li>
+                        <li class="nav-item"><a class="nav-link" href="about.php">About</a></li>
+                        <li class="nav-item"><a class="nav-link" href="rooms.php">Rooms &amp; Rates</a></li>
+                        <li class="nav-item"><a class="nav-link" href="gallery.php">Gallery</a></li>
+                        <li class="nav-item"><a class="nav-link" href="reviews.php">Reviews</a></li>
+                        <li class="nav-item"><a class="nav-link" href="contact.php">Contact</a></li>
                         <li class="nav-item ms-lg-2">
-                            <a class="btn btn-gold btn-sm px-3" href="booking.html">
+                            <a class="btn btn-gold btn-sm px-3" href="booking.php">
                                 <i class="bi bi-calendar-check me-1"></i>Book Now
                             </a>
                         </li>
@@ -51,8 +51,8 @@
                         Cool mountain air, cozy fireplace nights, and genuine Cordilleran hospitality just minutes from Session Road and Burnham Park.
                     </p>
                     <div class="d-flex flex-wrap gap-3">
-                        <a href="booking.html" class="btn btn-gold btn-lg">Book Your Stay</a>
-                        <a href="rooms.html" class="btn btn-outline-light btn-lg">Explore Rooms</a>
+                        <a href="booking.php" class="btn btn-gold btn-lg">Book Your Stay</a>
+                        <a href="rooms.php" class="btn btn-outline-light btn-lg">Explore Rooms</a>
                     </div>
                 </div>
             </div>
@@ -60,7 +60,7 @@
 
         <!-- quick availability search -->
         <section class="container" style="margin-top: -44px; position: relative; z-index: 2;">
-            <form id="homeSearchForm" action="booking.html" method="get" class="card info-card p-4">
+            <form id="homeSearchForm" action="booking.php" method="get" class="card info-card p-4">
                 <div class="row g-3 align-items-end">
                     <div class="col-md-3">
                         <label for="homeCheckIn" class="form-label small fw-semibold">Check-in</label>
@@ -108,7 +108,7 @@
                             <li class="mb-2"><i class="bi bi-check-circle-fill gold-text me-2"></i>Hot showers, heaters, wool blankets &amp; free fiber Wi-Fi</li>
                             <li><i class="bi bi-check-circle-fill gold-text me-2"></i>Free basement parking &amp; 24/7 front desk service</li>
                         </ul>
-                        <a href="about.html" class="btn btn-outline-navy">Read Our Story</a>
+                        <a href="about.php" class="btn btn-outline-navy">Read Our Story</a>
                     </div>
                 </div>
             </div>
@@ -122,7 +122,7 @@
                         <span class="gold-text text-uppercase small fw-semibold">Stay With Us</span>
                         <h2 class="mb-0">Featured Rooms</h2>
                     </div>
-                    <a href="rooms.html" class="btn btn-outline-navy btn-sm">View All Rooms &amp; Rates</a>
+                    <a href="rooms.php" class="btn btn-outline-navy btn-sm">View All Rooms &amp; Rates</a>
                 </div>
                 <div class="row g-4">
                     <div class="col-md-4">
@@ -134,7 +134,7 @@
                             <div class="card-body">
                                 <h3 class="h5">Pine Classic Room</h3>
                                 <p class="small text-muted">Cozy queen room with garden pine views for couples and solo travellers.</p>
-                                <a href="booking.html?room=standard" class="btn btn-gold btn-sm">Book Now</a>
+                                <a href="booking.php?room=standard" class="btn btn-gold btn-sm">Book Now</a>
                             </div>
                         </article>
                     </div>
@@ -147,7 +147,7 @@
                             <div class="card-body">
                                 <h3 class="h5">Deluxe Mountain View</h3>
                                 <p class="small text-muted">King bed and private balcony facing the misty Cordillera mountains. Breakfast included.</p>
-                                <a href="booking.html?room=deluxe" class="btn btn-gold btn-sm">Book Now</a>
+                                <a href="booking.php?room=deluxe" class="btn btn-gold btn-sm">Book Now</a>
                             </div>
                         </article>
                     </div>
@@ -160,7 +160,7 @@
                             <div class="card-body">
                                 <h3 class="h5">Family Highland Room</h3>
                                 <p class="small text-muted">Two double beds for families or barkadas overlooking Burnham Park and the skyline.</p>
-                                <a href="booking.html?room=family" class="btn btn-gold btn-sm">Book Now</a>
+                                <a href="booking.php?room=family" class="btn btn-gold btn-sm">Book Now</a>
                             </div>
                         </article>
                     </div>
@@ -203,7 +203,7 @@
             <div class="container">
                 <h2 class="mb-3">Plan your Baguio getaway today</h2>
                 <p class="mb-4 text-white-50">Transparent rates, instant online reservation, and free cancellation up to 72 hours before check-in.</p>
-                <a href="booking.html" class="btn btn-gold btn-lg">Reserve Your Room</a>
+                <a href="booking.php" class="btn btn-gold btn-lg">Reserve Your Room</a>
             </div>
         </section>
     </main>
@@ -215,7 +215,7 @@
                 <span>© <span id="currentYear"></span> Vicentenium Hotel · 88 Leonard Wood Rd, Baguio City · (074) 442-8888</span>
                 <span>
                     <a href="mailto:stay@vicentenium.ph">stay@vicentenium.ph</a> ·
-                    <a href="booking.html#staff-login">Staff Login</a>
+                    <a href="booking.php#staff-login">Staff Login</a>
                 </span>
             </div>
             <hr class="footer-divider my-3">

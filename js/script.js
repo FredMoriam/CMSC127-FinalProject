@@ -142,7 +142,7 @@ document.addEventListener("DOMContentLoaded", function() {
 function highlightActiveNav() {
     var currentFile = window.location.pathname.split("/").pop();
     if (currentFile === "") {
-        currentFile = "index.html";
+        currentFile = "index.php";
     }
     var navLinks = document.querySelectorAll(".hotel-navbar .nav-link");
     for (var i = 0; i < navLinks.length; i++) {
@@ -200,7 +200,7 @@ function setupHomePage() {
         });
     }
 
-    // pass the custom pax number to booking.html on submit
+    // pass the custom pax number to booking.php on submit
     if (searchForm && guestSelect && customGuests) {
         searchForm.addEventListener("submit", function(event) {
             if (guestSelect.value === "other") {
@@ -210,7 +210,7 @@ function setupHomePage() {
                     customGuests.focus();
                     return;
                 }
-                var url = "booking.html?checkin=" + encodeURIComponent(checkIn.value) +
+                var url = "booking.php?checkin=" + encodeURIComponent(checkIn.value) +
                           "&checkout=" + encodeURIComponent(checkOut.value) +
                           "&guests=" + encodeURIComponent(pax);
                 window.location.href = url;
@@ -253,7 +253,7 @@ function setupRoomsPage() {
                                 '<p class="small flex-grow-1">' + room.description + '</p>' +
                                 '<div class="d-flex gap-2">' +
                                     '<button type="button" class="btn btn-outline-navy btn-sm flex-fill" onclick="openRoomModal(\'' + room.id + '\')">Details</button>' +
-                                    '<a href="booking.html?room=' + room.id + '" class="btn btn-gold btn-sm flex-fill">Book</a>' +
+                                    '<a href="booking.php?room=' + room.id + '" class="btn btn-gold btn-sm flex-fill">Book</a>' +
                                 '</div>' +
                             '</div>' +
                         '</article>' +
@@ -283,7 +283,7 @@ function setupRoomsPage() {
                 '<li>Size: ' + room.size + ' m² · Rooms in hotel: ' + room.totalRooms + '</li>' +
                 '<li>Free Wi-Fi, hot shower, wool blankets, and 24/7 front desk</li>' +
             '</ul>';
-        document.getElementById("modalBookLink").href = "booking.html?room=" + room.id;
+        document.getElementById("modalBookLink").href = "booking.php?room=" + room.id;
         roomModal.show();
     };
 
