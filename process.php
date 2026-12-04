@@ -12,14 +12,13 @@
 		$roomTypeID = $_POST['roomStayed'];
 		$rating = (int) $_POST['starRating'];
 		$message = $_POST['reviewMessage'];
-		// TODO: created_at
 
-		// TODO: confirm with JS
+		// TODO: Create a function to validate the inputs before inserting into the database (DASHBOARD part)
 		$isPublished = 1;
 
 		$stmt = mysqli_prepare(
 			$connection,
-			"INSERT INTO review (reviewer_name, traveler_type, rating, `message`, created_at, is_published, room_type_id) VALUES (?, ?, ?, ?, '2026-12-01 15:23:59', ?, ?)"
+			"INSERT INTO review (reviewer_name, traveler_type, rating, `message`, created_at, is_published, room_type_id) VALUES (?, ?, ?, ?, NOW(), ?, ?)"
 			);
 		
 		$bind_result = mysqli_stmt_bind_param(
