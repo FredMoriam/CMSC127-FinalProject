@@ -195,4 +195,27 @@
 		}
 		exit;
 	}
+
+	if (isset($_POST['contact'])) {
+		include('conn.php');
+
+		$senderName = trim($_POST['senderName']);
+		$senderEmail = trim($_POST['senderEmail']);
+		$topic = $_POST['inquiryTopic'];
+		$message = $_POST['inquiryMessage'];
+		$status = 'new';
+
+		$stmtContact = mysqli_prepare(
+			$connection,
+			"INSERT INTO inquiry (sender_name, email, topic, message, status, created_at) VALUES (?, ?, ?, ?, ?, NOW())"
+		);
+
+		mysqli_stmt_bind_param(
+			$stmtContact,
+			"sssss",
+			$senderName, $senderEmail, $topic, $message, $status
+		);
+
+		$stmtContactResult = mysqli_stmt_execute($stmtContact);
+	}
 ?>
