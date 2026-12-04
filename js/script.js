@@ -1,20 +1,19 @@
-// https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Sending_forms_through_JavaScript#the_problem_with_javascript_form_submission
+// send form data to process.php (used by contact.php)
 async function sendData(form, submitter) {
     const formData = new FormData(form, submitter);
-    
+
     try {
         const response = await fetch("process.php", {
             method: "POST",
             body: formData
         });
-        console.log(formData);
         console.log(await response.text());
     } catch (e) {
         console.log(e);
     }
 }
 
-// list of hotel rooms
+// list of hotel rooms (for rooms page display and booking price preview)
 var roomList = [
     {
         id: "standard",
@@ -62,7 +61,7 @@ var roomList = [
     }
 ];
 
-// optional booking add-ons
+// optional booking add-ons (for live price preview only)
 var addonPrices = {
     breakfast: { price: 450, mode: "guest-night" },
     shuttle: { price: 900, mode: "booking" },
@@ -107,23 +106,6 @@ function findRoom(roomId) {
         }
     }
     return null;
-}
-
-// read and save data in localStorage
-function loadSavedData(key, defaultValue) {
-    try {
-        var raw = localStorage.getItem(key);
-        if (raw === null) {
-            return defaultValue;
-        }
-        return JSON.parse(raw);
-    } catch (error) {
-        return defaultValue;
-    }
-}
-
-function saveData(key, value) {
-    localStorage.setItem(key, JSON.stringify(value));
 }
 
 // show alert banner on the page
@@ -307,59 +289,21 @@ function setupRoomsPage() {
     displayRooms();
 }
 
-// booking page and front desk reservation manager
+// booking page UI helpers (live summary preview, validation, staff modal toggle)
 function setupBookingPage() {
     var bookingForm = document.getElementById("bookingForm");
     if (!bookingForm) {
         return;
     }
 
-    var storageKey = "hotelReservations";
     var today = new Date();
     today.setHours(0, 0, 0, 0);
-
-    // default bookings
-    if (!localStorage.getItem(storageKey)) {
-        var defaultBookings = [
-            {
-                ref: "VH-2601",
-                name: "Clarissa Mendoza",
-                email: "clarissa@email.com",
-                phone: "09175551234",
-                roomId: "deluxe",
-                roomName: "Deluxe Mountain View",
-                rooms: 1,
-                guests: 2,
-                checkIn: formatDateInput(today),
-                checkOut: formatDateInput(addDays(today, 2)),
-                total: 10560,
-                status: "checked-in"
-            },
-            {
-                ref: "VH-2602",
-                name: "Rafael Soriano",
-                email: "rafael@email.com",
-                phone: "09184449876",
-                roomId: "family",
-                roomName: "Family Highland Room",
-                rooms: 1,
-                guests: 4,
-                checkIn: formatDateInput(addDays(today, 1)),
-                checkOut: formatDateInput(addDays(today, 3)),
-                total: 14300,
-                status: "confirmed"
-            }
-        ];
-        saveData(storageKey, defaultBookings);
-    }
 
     var checkInInput = document.getElementById("checkInDate");
     var checkOutInput = document.getElementById("checkOutDate");
     var guestInput = document.getElementById("guestCount");
     var roomCountInput = document.getElementById("roomCount");
     var roomSelect = document.getElementById("roomSelect");
-    var searchInput = document.getElementById("searchBooking");
-    var statusFilter = document.getElementById("statusFilter");
 
     // fill fields if coming from Home or Rooms page link
     var urlParams = new URLSearchParams(window.location.search);
@@ -374,7 +318,19 @@ function setupBookingPage() {
         roomSelect.value = urlParams.get("room");
     }
 
-    // calculate total booking cost
+    // auto-update number of rooms based on pax and room capacity
+    function syncRoomCount() {
+        var room = findRoom(roomSelect.value);
+        var numGuests = Number(guestInput.value);
+        if (!room || !numGuests || numGuests < 1) {
+            return;
+        }
+        var neededRooms = Math.ceil(numGuests / room.capacity);
+        roomCountInput.min = neededRooms;
+        roomCountInput.value = neededRooms;
+    }
+
+    // calculate live preview cost (final prices are computed in PHP)
     function calculateBooking() {
         var startDate = new Date(checkInInput.value + "T00:00");
         var endDate = new Date(checkOutInput.value + "T00:00");
@@ -404,6 +360,9 @@ function setupBookingPage() {
         var checkedAddons = bookingForm.querySelectorAll('input[name="addons[]"]:checked');
         for (var j = 0; j < checkedAddons.length; j++) {
             var addon = addonPrices[checkedAddons[j].value];
+            if (!addon) {
+                continue;
+            }
             if (addon.mode === "guest-night") {
                 addonsTotal += addon.price * numGuests * nights;
             } else if (addon.mode === "guest") {
@@ -470,151 +429,12 @@ function setupBookingPage() {
         summaryBox.innerHTML = html;
     }
 
-    // display reservations table and dashboard counts
-    function displayReservations() {
-        var allBookings = loadSavedData(storageKey, []);
-        var totalHotelRooms = 42;
-        var occupiedRooms = 0;
-        var activeCount = 0;
-        var checkedInGuests = 0;
-        var activeRevenue = 0;
-
-        for (var i = 0; i < allBookings.length; i++) {
-            var item = allBookings[i];
-            if (item.status === "confirmed" || item.status === "checked-in") {
-                activeCount++;
-                occupiedRooms += item.rooms;
-                activeRevenue += item.total;
-            }
-            if (item.status === "checked-in") {
-                checkedInGuests += item.guests;
-            }
-        }
-
-        document.getElementById("availableRooms").textContent = Math.max(0, totalHotelRooms - occupiedRooms);
-        document.getElementById("activeBookings").textContent = activeCount;
-        document.getElementById("checkedInCount").textContent = checkedInGuests;
-        document.getElementById("totalBookingAmount").textContent = formatPeso(activeRevenue);
-
-        var searchWord = searchInput.value.trim().toLowerCase();
-        var selectedStatus = statusFilter.value;
-        var tableHtml = "";
-
-        for (var j = 0; j < allBookings.length; j++) {
-            var booking = allBookings[j];
-            var matchStatus = (selectedStatus === "all" || booking.status === selectedStatus);
-            var matchSearch = (searchWord === "" || booking.ref.toLowerCase().indexOf(searchWord) !== -1 || booking.name.toLowerCase().indexOf(searchWord) !== -1);
-
-            if (matchStatus && matchSearch) {
-                var actionButtons = "";
-                if (booking.status === "confirmed") {
-                    actionButtons += '<button type="button" class="btn btn-outline-success btn-sm me-1" onclick="changeBookingStatus(\'' + booking.ref + '\', \'checked-in\')" title="Check In"><i class="bi bi-box-arrow-in-right"></i></button>';
-                    actionButtons += '<button type="button" class="btn btn-outline-danger btn-sm me-1" onclick="changeBookingStatus(\'' + booking.ref + '\', \'cancelled\')" title="Cancel"><i class="bi bi-x-lg"></i></button>';
-                } else if (booking.status === "checked-in") {
-                    actionButtons += '<button type="button" class="btn btn-outline-primary btn-sm me-1" onclick="changeBookingStatus(\'' + booking.ref + '\', \'completed\')" title="Check Out"><i class="bi bi-box-arrow-right"></i></button>';
-                }
-                actionButtons += '<button type="button" class="btn btn-outline-navy btn-sm" onclick="window.print()" title="Print Receipt"><i class="bi bi-printer"></i></button>';
-
-                tableHtml +=
-                    '<tr>' +
-                        '<td class="fw-semibold">' + cleanText(booking.ref) + '</td>' +
-                        '<td>' + cleanText(booking.name) + '<div class="small text-muted">' + booking.guests + ' guest(s)</div></td>' +
-                        '<td>' + cleanText(booking.roomName) + ' ×' + booking.rooms + '</td>' +
-                        '<td class="small">' + booking.checkIn + ' → ' + booking.checkOut + '</td>' +
-                        '<td class="text-end fw-semibold">' + formatPeso(booking.total) + '</td>' +
-                        '<td><span class="status-label status-' + booking.status + '">' + booking.status.replace("-", " ") + '</span></td>' +
-                        '<td class="text-end text-nowrap">' + actionButtons + '</td>' +
-                    '</tr>';
-            }
-        }
-
-        if (tableHtml === "") {
-            tableHtml = '<tr><td colspan="7" class="text-center text-muted py-4">No reservations found.</td></tr>';
-        }
-        document.getElementById("reservationTable").innerHTML = tableHtml;
-    }
-
-    // update booking status (check in, check out, cancel)
-    window.changeBookingStatus = function(refCode, newStatus) {
-        var allBookings = loadSavedData(storageKey, []);
-        for (var i = 0; i < allBookings.length; i++) {
-            if (allBookings[i].ref === refCode) {
-                allBookings[i].status = newStatus;
-                break;
-            }
-        }
-        saveData(storageKey, allBookings);
-        displayReservations();
-        showMessage("Reservation <strong>" + refCode + "</strong> updated to <strong>" + newStatus.replace("-", " ") + "</strong>.", "info");
-    };
-
-    // booking lookup
-    var lookupForm = document.getElementById("lookupForm");
-    var lookupResult = document.getElementById("lookupResult");
-
-    function showGuestBooking(refCode) {
-        var allBookings = loadSavedData(storageKey, []);
-        var found = null;
-        for (var i = 0; i < allBookings.length; i++) {
-            if (allBookings[i].ref.toUpperCase() === refCode.toUpperCase()) {
-                found = allBookings[i];
-                break;
-            }
-        }
-
-        if (!found) {
-            lookupResult.innerHTML = '<div class="alert alert-warning small mb-0">No reservation found for reference <strong>' + cleanText(refCode) + '</strong>.</div>';
-            return;
-        }
-
-        var cancelBtn = "";
-        if (found.status === "confirmed") {
-            cancelBtn = '<button type="button" class="btn btn-outline-danger btn-sm" onclick="cancelMyBooking(\'' + found.ref + '\')">Cancel Booking</button>';
-        }
-
-        lookupResult.innerHTML =
-            '<div class="border rounded-3 p-3 cream-bg">' +
-                '<div class="d-flex justify-content-between align-items-center mb-2">' +
-                    '<strong class="navy-text">Reference: ' + cleanText(found.ref) + '</strong>' +
-                    '<span class="status-label status-' + found.status + '">' + found.status.replace("-", " ") + '</span>' +
-                '</div>' +
-                '<div class="small mb-1"><strong>Guest:</strong> ' + cleanText(found.name) + ' (' + found.guests + ' guest/s)</div>' +
-                '<div class="small mb-1"><strong>Room:</strong> ' + cleanText(found.roomName) + ' × ' + found.rooms + '</div>' +
-                '<div class="small mb-1"><strong>Stay:</strong> ' + found.checkIn + ' to ' + found.checkOut + '</div>' +
-                '<div class="small mb-3"><strong>Total:</strong> ' + formatPeso(found.total) + '</div>' +
-                '<div class="d-flex gap-2">' +
-                    '<button type="button" class="btn btn-outline-navy btn-sm" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print Receipt</button>' +
-                    cancelBtn +
-                '</div>' +
-            '</div>';
-    }
-
-    window.cancelMyBooking = function(refCode) {
-        window.changeBookingStatus(refCode, "cancelled");
-        showGuestBooking(refCode);
-    };
-
-    // the lookup form now submits to booking.php (GET) and PHP reads the booking from the database
-
-    // staff login
-    var frontDeskSection = document.getElementById("frontDeskSection");
+    // the lookup form submits to booking.php (GET) and PHP reads the booking from the database
+    // staff login modal open and show/hide password toggle (form submits directly to PHP)
     var loginModalEl = document.getElementById("staffLoginModal");
     var loginModal = loginModalEl ? new bootstrap.Modal(loginModalEl) : null;
-    var loginForm = document.getElementById("staffLoginForm");
-    var loginError = document.getElementById("loginError");
     var staffLink = document.getElementById("openStaffLogin");
-    var logoutBtn = document.getElementById("staffLogoutBtn");
     var toggleBtn = document.getElementById("toggleStaffPassword");
-
-    function updateStaffView() {
-        var isStaff = sessionStorage.getItem("staffLoggedIn") === "true";
-        if (isStaff) {
-            frontDeskSection.classList.remove("d-none");
-            displayReservations();
-        } else {
-            frontDeskSection.classList.add("d-none");
-        }
-    }
 
     if (toggleBtn) {
         toggleBtn.addEventListener("click", function() {
@@ -632,55 +452,15 @@ function setupBookingPage() {
     if (staffLink && loginModal) {
         staffLink.addEventListener("click", function(event) {
             event.preventDefault();
-            if (sessionStorage.getItem("staffLoggedIn") === "true") {
-                frontDeskSection.scrollIntoView({ behavior: "smooth" });
-            } else {
-                loginError.classList.add("d-none");
-                loginModal.show();
-            }
-        });
-    }
-
-    if (loginForm && loginModal) {
-        loginForm.addEventListener("submit", function(event) {
-            event.preventDefault();
-            var username = document.getElementById("staffUsername").value.trim();
-            var password = document.getElementById("staffPassword").value;
-
-            if (username === "admin" && password === "password_admin") {
-                sessionStorage.setItem("staffLoggedIn", "true");
-                loginError.classList.add("d-none");
-                loginForm.reset();
-                loginModal.hide();
-                updateStaffView();
-                frontDeskSection.scrollIntoView({ behavior: "smooth" });
-                showMessage("Logged in as Front Desk Staff.", "info");
-            } else {
-                loginError.textContent = "Invalid username or password.";
-                loginError.classList.remove("d-none");
-            }
-        });
-    }
-
-    if (logoutBtn) {
-        logoutBtn.addEventListener("click", function() {
-            sessionStorage.removeItem("staffLoggedIn");
-            updateStaffView();
-            showMessage("You have logged out.", "info");
-        });
-    }
-
-    // open staff login if #staff-login is in url
-    updateStaffView();
-    if (window.location.hash === "#staff-login" && loginModal) {
-        if (sessionStorage.getItem("staffLoggedIn") === "true") {
-            frontDeskSection.scrollIntoView({ behavior: "smooth" });
-        } else {
             loginModal.show();
-        }
+        });
     }
 
-    // validate booking form before submitting directly to process.php
+    if (window.location.hash === "#staff-login" && loginModal) {
+        loginModal.show();
+    }
+
+    // validate booking form before submitting directly to PHP
     bookingForm.addEventListener("submit", function(event) {
         var details = calculateBooking();
 
@@ -691,13 +471,41 @@ function setupBookingPage() {
         }
     });
 
+    // validate lookup form before submitting directly to PHP
+    var lookupForm = document.getElementById("lookupForm");
+    if (lookupForm) {
+        lookupForm.addEventListener("submit", function(event) {
+            if (!lookupForm.checkValidity()) {
+                event.preventDefault();
+                lookupForm.classList.add("was-validated");
+            }
+        });
+    }
+
+    // validate staff login form before submitting directly to PHP
+    var loginForm = document.getElementById("staffLoginForm");
+    if (loginForm) {
+        loginForm.addEventListener("submit", function(event) {
+            if (!loginForm.checkValidity()) {
+                event.preventDefault();
+                loginForm.classList.add("was-validated");
+            }
+        });
+    }
+
+    guestInput.addEventListener("input", function() {
+        syncRoomCount();
+        updateSummary();
+    });
+    roomSelect.addEventListener("change", function() {
+        syncRoomCount();
+        updateSummary();
+    });
     bookingForm.addEventListener("change", updateSummary);
     bookingForm.addEventListener("input", updateSummary);
-    searchInput.addEventListener("input", displayReservations);
-    statusFilter.addEventListener("change", displayReservations);
 
+    syncRoomCount();
     updateSummary();
-    displayReservations();
 }
 
 // gallery page filter and photo popup
@@ -775,7 +583,7 @@ function setupContactPage() {
             return;
         }
 
-        // Send data before resetting the form
+        // send data before resetting the form
         sendData(this, event.submitter);
 
         var sender = document.getElementById("senderName").value.trim();
