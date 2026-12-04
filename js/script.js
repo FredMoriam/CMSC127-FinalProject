@@ -1,3 +1,19 @@
+// https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Sending_forms_through_JavaScript#the_problem_with_javascript_form_submission
+async function sendData(form, submitter) {
+    const formData = new FormData(form, submitter);
+    
+    try {
+        const response = await fetch("process.php", {
+            method: "POST",
+            body: formData
+        });
+        console.log(formData);
+        console.log(await response.text());
+    } catch (e) {
+        console.log(e);
+    }
+}
+
 // list of hotel rooms
 var roomList = [
     {
@@ -863,6 +879,9 @@ function setupReviewsPage() {
         var allReviews = loadSavedData(storageKey, []);
         allReviews.unshift(newReview);
         saveData(storageKey, allReviews);
+
+        // IT IS IMPERATIVE THAT WE CALL THIS *BEFORE* RESETTING THE FORM
+        sendData(this, event.submitter);
 
         reviewForm.reset();
         reviewForm.classList.remove("was-validated");

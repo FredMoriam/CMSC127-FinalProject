@@ -84,33 +84,33 @@
                 <!-- write a review form -->
                 <div class="card info-card p-4">
                     <h2 class="h4 mb-3">Write a Review</h2>
-                    <form id="reviewForm" class="row g-3" novalidate>
+                    <form method="POST" id="reviewForm" class="row g-3" novalidate>
                         <div class="col-md-4">
                             <label for="reviewerName" class="form-label small fw-semibold">Your Name *</label>
-                            <input type="text" id="reviewerName" class="form-control" required placeholder="Camille Santos">
+                            <input type="text" name="reviewerName" id="reviewerName" class="form-control" required placeholder="Camille Santos">
                         </div>
                         <div class="col-md-3">
                             <label for="travelerType" class="form-label small fw-semibold">Traveler Type</label>
-                            <select id="travelerType" class="form-select">
-                                <option>Couple</option>
-                                <option>Family</option>
-                                <option>Solo</option>
-                                <option>Business</option>
-                                <option>Barkada</option>
+                            <select name="travelerType" id="travelerType" class="form-select">
+                                <option value="couple">Couple</option>
+                                <option value="family">Family</option>
+                                <option value="solo">Solo</option>
+                                <option value="business">Business</option>
+                                <option value="barkada">Barkada</option>
                             </select>
                         </div>
                         <div class="col-md-3">
                             <label for="roomStayed" class="form-label small fw-semibold">Room Stayed In</label>
-                            <select id="roomStayed" class="form-select">
-                                <option>Pine Classic Room</option>
-                                <option>Deluxe Mountain View</option>
-                                <option>Family Highland Room</option>
-                                <option>Session Executive Suite</option>
+                            <select name="roomStayed" id="roomStayed" class="form-select">
+                                <option value="1">Pine Classic Room</option>
+                                <option value="2">Deluxe Mountain View</option>
+                                <option value="3">Family Highland Room</option>
+                                <option value="4">Session Executive Suite</option>
                             </select>
                         </div>
                         <div class="col-md-2">
                             <label for="starRating" class="form-label small fw-semibold">Rating</label>
-                            <select id="starRating" class="form-select">
+                            <select name="starRating" id="starRating" class="form-select">
                                 <option value="5">5 ★</option>
                                 <option value="4">4 ★</option>
                                 <option value="3">3 ★</option>
@@ -120,10 +120,10 @@
                         </div>
                         <div class="col-12">
                             <label for="reviewMessage" class="form-label small fw-semibold">Your Review *</label>
-                            <textarea id="reviewMessage" class="form-control" rows="3" required minlength="10" placeholder="Share your experience at Vicentenium Hotel..."></textarea>
+                            <textarea name="reviewMessage" id="reviewMessage" class="form-control" rows="3" required minlength="10" placeholder="Share your experience at Vicentenium Hotel..."></textarea>
                         </div>
                         <div class="col-12">
-                            <button type="submit" class="btn btn-gold">Publish Review</button>
+                            <button type="submit" name="review" class="btn btn-gold">Publish Review</button>
                         </div>
                     </form>
                 </div>
