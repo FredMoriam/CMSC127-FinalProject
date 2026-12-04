@@ -90,31 +90,31 @@
                     <div class="col-lg-7">
                         <div class="card info-card p-4">
                             <h2 class="h4 mb-3">Send an Inquiry</h2>
-                            <form id="contactForm" class="row g-3" novalidate>
+                            <form id="contactForm" class="row g-3" novalidate method="POST">
                                 <div class="col-md-6">
                                     <label for="senderName" class="form-label small fw-semibold">Full Name *</label>
-                                    <input type="text" id="senderName" class="form-control" required placeholder="Juan Dela Cruz">
+                                    <input type="text" id="senderName" class="form-control" required placeholder="Juan Dela Cruz" name="senderName">
                                 </div>
                                 <div class="col-md-6">
                                     <label for="senderEmail" class="form-label small fw-semibold">Email *</label>
-                                    <input type="email" id="senderEmail" class="form-control" required placeholder="juan@email.com">
+                                    <input type="email" id="senderEmail" class="form-control" required placeholder="juan@email.com" name="senderEmail">
                                 </div>
                                 <div class="col-12">
                                     <label for="inquiryTopic" class="form-label small fw-semibold">Topic *</label>
-                                    <select id="inquiryTopic" class="form-select" required>
+                                    <select id="inquiryTopic" class="form-select" required name="inquiryTopic">
                                         <option value="">Choose a topic...</option>
-                                        <option>Room reservation</option>
-                                        <option>Group / event booking</option>
-                                        <option>Shuttle &amp; city tour</option>
-                                        <option>Other question</option>
+                                        <option value="room_reservation">Room reservation</option>
+                                        <option value="group_booking">Group / event booking</option>
+                                        <option value="shuttle_tour">Shuttle &amp; city tour</option>
+                                        <option value="other">Other question</option>
                                     </select>
                                 </div>
                                 <div class="col-12">
                                     <label for="inquiryMessage" class="form-label small fw-semibold">Message *</label>
-                                    <textarea id="inquiryMessage" class="form-control" rows="4" required minlength="10" placeholder="How can our front desk help you?"></textarea>
+                                    <textarea id="inquiryMessage" class="form-control" rows="4" required minlength="10" placeholder="How can our front desk help you?" name="inquiryMessage"></textarea>
                                 </div>
                                 <div class="col-12">
-                                    <button type="submit" class="btn btn-gold">Send Message</button>
+                                    <button type="submit" class="btn btn-gold" name="contact">Send Message</button>
                                 </div>
                             </form>
                         </div>
