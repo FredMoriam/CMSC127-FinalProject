@@ -594,15 +594,7 @@ function setupBookingPage() {
         showGuestBooking(refCode);
     };
 
-    if (lookupForm) {
-        lookupForm.addEventListener("submit", function(event) {
-            event.preventDefault();
-            var refInput = document.getElementById("lookupRef").value.trim();
-            if (refInput !== "") {
-                showGuestBooking(refInput);
-            }
-        });
-    }
+    // the lookup form now submits to booking.php (GET) and PHP reads the booking from the database
 
     // staff login
     var frontDeskSection = document.getElementById("frontDeskSection");
