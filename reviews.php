@@ -1,3 +1,49 @@
+<?php
+    include('conn.php');
+
+    // rating filter from ?rating=N (defaults to all)
+    $ratingFilter = isset($_GET['rating']) ? $_GET['rating'] : 'all';
+    if (!in_array($ratingFilter, ['1', '2', '3', '4', '5'], true)) {
+        $ratingFilter = 'all';
+    }
+
+    // summary (average + count) over all published reviews
+    $summaryQuery = mysqli_query(
+        $connection,
+        "SELECT COUNT(*) AS total, AVG(rating) AS average FROM review WHERE is_published = 1"
+    );
+    $summary = mysqli_fetch_assoc($summaryQuery);
+    $reviewCount = (int) $summary['total'];
+    $averageScore = $reviewCount > 0 ? round((float) $summary['average'], 1) : 0;
+
+    // published reviews with their room type name, newest first
+    $sql = "SELECT r.reviewer_name, r.traveler_type, r.rating, r.message, rt.name AS room_name
+            FROM review r
+            LEFT JOIN room_type rt ON rt.room_type_id = r.room_type_id
+            WHERE r.is_published = 1";
+    if ($ratingFilter !== 'all') {
+        $sql .= " AND r.rating = ?";
+    }
+    $sql .= " ORDER BY r.created_at DESC, r.review_id DESC";
+
+    $stmtReviews = mysqli_prepare($connection, $sql);
+    if ($ratingFilter !== 'all') {
+        $ratingValue = (int) $ratingFilter;
+        mysqli_stmt_bind_param($stmtReviews, "i", $ratingValue);
+    }
+    mysqli_stmt_execute($stmtReviews);
+    $reviews = mysqli_fetch_all(mysqli_stmt_get_result($stmtReviews), MYSQLI_ASSOC);
+
+    // room options for the review form
+    $roomTypes = mysqli_fetch_all(
+        mysqli_query($connection, "SELECT room_type_id, name FROM room_type ORDER BY room_type_id"),
+        MYSQLI_ASSOC
+    );
+
+    function e($text) {
+        return htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8');
+    }
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -58,33 +104,74 @@
         <!-- ratings summary, review list, and form -->
         <section class="py-5">
             <div class="container">
-                <div id="pageAlert"></div>
+                <div id="pageAlert">
+                    <?php if (isset($_GET['reviewed'])): ?>
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            Salamat! Your guest review has been published.
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    <?php elseif (isset($_GET['review_error'])): ?>
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            Sorry, your review could not be saved. Please check your inputs and try again.
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    <?php endif; ?>
+                </div>
 
                 <!-- average rating bar -->
                 <div class="d-flex flex-wrap justify-content-between align-items-center cream-bg rounded-3 p-4 mb-4 gap-3">
                     <div>
-                        <span class="display-5 fw-bold navy-text" id="averageScore">4.8</span>
-                        <span class="star-rating fs-4 ms-2">★★★★★</span>
-                        <span class="small text-muted ms-2">(<span id="reviewCount">4</span> reviews)</span>
+                        <span class="display-5 fw-bold navy-text" id="averageScore"><?php echo number_format($averageScore, 1); ?></span>
+                        <span class="star-rating fs-4 ms-2"><?php $roundedAvg = (int) round($averageScore); echo str_repeat('★', $roundedAvg) . str_repeat('☆', 5 - $roundedAvg); ?></span>
+                        <span class="small text-muted ms-2">(<span id="reviewCount"><?php echo $reviewCount; ?></span> <?php echo $reviewCount === 1 ? 'review' : 'reviews'; ?>)</span>
                     </div>
-                    <div class="d-flex align-items-center gap-2">
+                    <form method="GET" action="reviews.php" class="d-flex align-items-center gap-2">
                         <label for="ratingFilter" class="small fw-semibold">Filter:</label>
-                        <select id="ratingFilter" class="form-select form-select-sm" style="width: auto;">
+                        <select name="rating" id="ratingFilter" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
                             <option value="all">All ratings</option>
-                            <option value="5">5 stars</option>
-                            <option value="4">4 stars</option>
-                            <option value="3">3 stars</option>
+                            <?php for ($star = 5; $star >= 1; $star--): ?>
+                                <option value="<?php echo $star; ?>" <?php echo $ratingFilter === (string) $star ? 'selected' : ''; ?>><?php echo $star; ?> <?php echo $star === 1 ? 'star' : 'stars'; ?></option>
+                            <?php endfor; ?>
                         </select>
-                    </div>
+                        <noscript><button type="submit" class="btn btn-sm btn-gold">Go</button></noscript>
+                    </form>
                 </div>
 
-                <!-- review cards loaded by script.js -->
-                <div class="row g-4 mb-5" id="reviewsContainer"></div>
+                <!-- review cards from the review table -->
+                <div class="row g-4 mb-5" id="reviewsContainer">
+                    <?php if (empty($reviews)): ?>
+                        <div class="col-12">
+                            <p class="text-muted text-center mb-0">No reviews yet<?php echo $ratingFilter !== 'all' ? ' for this rating' : ''; ?>.</p>
+                        </div>
+                    <?php endif; ?>
+                    <?php foreach ($reviews as $review): ?>
+                        <?php
+                            $rating = (int) $review['rating'];
+                            $stars = str_repeat('★', $rating) . str_repeat('☆', 5 - $rating);
+                            $initials = strtoupper(mb_substr($review['reviewer_name'], 0, 2));
+                        ?>
+                        <div class="col-md-6">
+                            <article class="card info-card h-100 p-4">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="guest-avatar"><?php echo e($initials); ?></span>
+                                        <div><strong><?php echo e($review['reviewer_name']); ?></strong><div class="small text-muted"><?php echo e(ucfirst($review['traveler_type'])); ?></div></div>
+                                    </div>
+                                    <div class="star-rating"><?php echo $stars; ?></div>
+                                </div>
+                                <p class="small text-muted mb-2">"<?php echo e($review['message']); ?>"</p>
+                                <?php if (!empty($review['room_name'])): ?>
+                                    <span class="small navy-text fw-semibold"><i class="bi bi-door-open gold-text me-1"></i><?php echo e($review['room_name']); ?></span>
+                                <?php endif; ?>
+                            </article>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
 
                 <!-- write a review form -->
                 <div class="card info-card p-4">
                     <h2 class="h4 mb-3">Write a Review</h2>
-                    <form method="POST" id="reviewForm" class="row g-3" novalidate>
+                    <form method="POST" action="process.php" id="reviewForm" class="row g-3">
                         <div class="col-md-4">
                             <label for="reviewerName" class="form-label small fw-semibold">Your Name *</label>
                             <input type="text" name="reviewerName" id="reviewerName" class="form-control" required placeholder="Camille Santos">
@@ -102,10 +189,9 @@
                         <div class="col-md-3">
                             <label for="roomStayed" class="form-label small fw-semibold">Room Stayed In</label>
                             <select name="roomStayed" id="roomStayed" class="form-select">
-                                <option value="1">Pine Classic Room</option>
-                                <option value="2">Deluxe Mountain View</option>
-                                <option value="3">Family Highland Room</option>
-                                <option value="4">Session Executive Suite</option>
+                                <?php foreach ($roomTypes as $roomType): ?>
+                                    <option value="<?php echo (int) $roomType['room_type_id']; ?>"><?php echo e($roomType['name']); ?></option>
+                                <?php endforeach; ?>
                             </select>
                         </div>
                         <div class="col-md-2">

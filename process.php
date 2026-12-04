@@ -160,46 +160,62 @@
 		exit;
 	}
 
-	// For debugging
-	echo "<pre>";
-	print_r($_POST);
-	echo "</pre>";
-	
 	if (isset($_POST['review'])) {
 		include('conn.php');
 
-		$name = $_POST['reviewerName'];
+		$name = trim($_POST['reviewerName']);
 		$travelerType = $_POST['travelerType'];
-		$roomTypeID = $_POST['roomStayed'];
+		$roomTypeID = (int) $_POST['roomStayed'];
 		$rating = (int) $_POST['starRating'];
-		$message = $_POST['reviewMessage'];
-		// TODO: created_at
+		$message = trim($_POST['reviewMessage']);
 
-		// TODO: confirm with JS
+		// basic validation before inserting
+		$validTypes = ['couple', 'family', 'solo', 'business', 'barkada'];
+		if ($name === '' || strlen($message) < 10 || $rating < 1 || $rating > 5 || !in_array($travelerType, $validTypes, true)) {
+			header("Location: reviews.php?review_error=1");
+			exit;
+		}
+
 		$isPublished = 1;
 
 		$stmt = mysqli_prepare(
 			$connection,
-			"INSERT INTO review (reviewer_name, traveler_type, rating, `message`, created_at, is_published, room_type_id) VALUES (?, ?, ?, ?, '2026-12-01 15:23:59', ?, ?)"
-			);
-		
-		$bind_result = mysqli_stmt_bind_param(
+			"INSERT INTO review (reviewer_name, traveler_type, rating, `message`, created_at, is_published, room_type_id) VALUES (?, ?, ?, ?, NOW(), ?, ?)"
+		);
+		mysqli_stmt_bind_param(
 			$stmt,
 			"ssisii",
-			$name, $travelerType, $rating, $message, $isPublished, $roomTypeID);
+			$name, $travelerType, $rating, $message, $isPublished, $roomTypeID
+		);
 
-		if ($bind_result) {
-			echo "[BIND] Success.\n";
+		if (mysqli_stmt_execute($stmt)) {
+			header("Location: reviews.php?reviewed=1");
 		} else {
-			echo "[BIND] Something went wrong.\n";
+			header("Location: reviews.php?review_error=1");
 		}
+		exit;
+	}
 
-		$result = mysqli_stmt_execute($stmt);
+	if (isset($_POST['contact'])) {
+		include('conn.php');
 
-		if ($result) {
-			echo "Success.\n";
-		} else {
-			echo "Something went wrong.\n";
-		}
+		$senderName = trim($_POST['senderName']);
+		$senderEmail = trim($_POST['senderEmail']);
+		$topic = $_POST['inquiryTopic'];
+		$message = $_POST['inquiryMessage'];
+		$status = 'new';
+
+		$stmtContact = mysqli_prepare(
+			$connection,
+			"INSERT INTO inquiry (sender_name, email, topic, message, status, created_at) VALUES (?, ?, ?, ?, ?, NOW())"
+		);
+
+		mysqli_stmt_bind_param(
+			$stmtContact,
+			"sssss",
+			$senderName, $senderEmail, $topic, $message, $status
+		);
+
+		$stmtContactResult = mysqli_stmt_execute($stmtContact);
 	}
 ?>

@@ -1,3 +1,18 @@
+// send form data to process.php (used by contact.php)
+async function sendData(form, submitter) {
+    const formData = new FormData(form, submitter);
+
+    try {
+        const response = await fetch("process.php", {
+            method: "POST",
+            body: formData
+        });
+        console.log(await response.text());
+    } catch (e) {
+        console.log(e);
+    }
+}
+
 // list of hotel rooms (for rooms page display and booking price preview)
 var roomList = [
     {
@@ -59,6 +74,15 @@ function formatPeso(amount) {
     return "₱" + Math.round(amount).toLocaleString("en-PH");
 }
 
+// escape html characters
+function cleanText(text) {
+    return String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+}
+
 // convert Date object to YYYY-MM-DD
 function formatDateInput(dateObj) {
     var year = dateObj.getFullYear();
@@ -108,7 +132,6 @@ document.addEventListener("DOMContentLoaded", function() {
     setupRoomsPage();
     setupBookingPage();
     setupGalleryPage();
-    setupReviewsPage();
     setupContactPage();
 });
 
@@ -406,6 +429,7 @@ function setupBookingPage() {
         summaryBox.innerHTML = html;
     }
 
+    // the lookup form submits to booking.php (GET) and PHP reads the booking from the database
     // staff login modal open and show/hide password toggle (form submits directly to PHP)
     var loginModalEl = document.getElementById("staffLoginModal");
     var loginModal = loginModalEl ? new bootstrap.Modal(loginModalEl) : null;
@@ -524,22 +548,7 @@ function setupGalleryPage() {
     }
 }
 
-// reviews page form validation (submits directly to PHP)
-function setupReviewsPage() {
-    var reviewForm = document.getElementById("reviewForm");
-    if (!reviewForm) {
-        return;
-    }
-
-    reviewForm.addEventListener("submit", function(event) {
-        if (!reviewForm.checkValidity()) {
-            event.preventDefault();
-            reviewForm.classList.add("was-validated");
-        }
-    });
-}
-
-// contact page local clock and form validation (submits directly to PHP)
+// contact page local clock and inquiry form
 function setupContactPage() {
     var contactForm = document.getElementById("contactForm");
     if (!contactForm) {
@@ -568,9 +577,18 @@ function setupContactPage() {
     }
 
     contactForm.addEventListener("submit", function(event) {
+        event.preventDefault();
         if (!contactForm.checkValidity()) {
-            event.preventDefault();
             contactForm.classList.add("was-validated");
+            return;
         }
+
+        // send data before resetting the form
+        sendData(this, event.submitter);
+
+        var sender = document.getElementById("senderName").value.trim();
+        contactForm.reset();
+        contactForm.classList.remove("was-validated");
+        showMessage("Thank you, <strong>" + cleanText(sender) + "</strong>! Your inquiry has been sent to our Baguio front desk.");
     });
 }

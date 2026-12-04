@@ -171,12 +171,13 @@
                 <div class="row justify-content-center">
                     <div class="col-lg-8">
                         <div class="card info-card p-4">
-                            <h2 class="h4 mb-2">Lookup My Booking</h2>
+                            <h2 class="h4 mb-2" id="lookup">Lookup My Booking</h2>
                             <p class="small text-muted mb-3">Already have a reservation? Enter your booking reference number to check status, print a receipt, or cancel.</p>
-                            <form id="lookupForm" class="row g-2">
+                            <!-- a lookup only reads data, so it sends the reference straight back to this page with GET -->
+                            <form id="lookupForm" class="row g-2" action="booking.php#lookup" method="GET">
                                 <div class="col-sm-8">
                                     <label for="lookupRef" class="visually-hidden">Booking reference number</label>
-                                    <input type="text" id="lookupRef" class="form-control" placeholder="Enter reference number (e.g. VH-2601)" required>
+                                    <input type="text" id="lookupRef" class="form-control" placeholder="Enter reference number (e.g. VH-2601)" name="ref" value="<?php echo htmlspecialchars($_GET['ref'] ?? ''); ?>" required>
                                 </div>
                                 <div class="col-sm-4 d-grid">
                                     <button type="submit" class="btn btn-navy">
@@ -184,7 +185,42 @@
                                     </button>
                                 </div>
                             </form>
-                            <div id="lookupResult" class="mt-3"></div>
+                            <?php if (isset($_GET['ref']) && trim($_GET['ref']) !== ''):
+                                include_once 'conn.php';
+                                // booking only stores ids, so join guest and room_type for the names
+                                $lookupStmt = mysqli_prepare($connection,
+                                    "SELECT b.reference_no, b.status, b.num_guests, b.num_rooms,
+                                            b.check_in_date, b.check_out_date, b.total_amount,
+                                            g.full_name, rt.name AS room_name
+                                     FROM booking b
+                                     JOIN guest g      ON g.guest_id = b.guest_id
+                                     JOIN room_type rt ON rt.room_type_id = b.room_type_id
+                                     WHERE b.reference_no = ?");
+                                $lookupRef = trim($_GET['ref']);
+                                mysqli_stmt_bind_param($lookupStmt, "s", $lookupRef);
+                                mysqli_stmt_execute($lookupStmt);
+                                $found = mysqli_fetch_assoc(mysqli_stmt_get_result($lookupStmt));
+                            ?>
+                                <?php if ($found): ?>
+                                    <div class="border rounded-3 p-3 cream-bg mt-3">
+                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                            <strong class="navy-text">Reference: <?php echo htmlspecialchars($found['reference_no']); ?></strong>
+                                            <span class="status-label status-<?php echo htmlspecialchars($found['status']); ?>"><?php echo htmlspecialchars(str_replace('-', ' ', $found['status'])); ?></span>
+                                        </div>
+                                        <div class="small mb-1"><strong>Guest:</strong> <?php echo htmlspecialchars($found['full_name']); ?> (<?php echo (int) $found['num_guests']; ?> guest/s)</div>
+                                        <div class="small mb-1"><strong>Room:</strong> <?php echo htmlspecialchars($found['room_name']); ?> × <?php echo (int) $found['num_rooms']; ?></div>
+                                        <div class="small mb-1"><strong>Stay:</strong> <?php echo date('M j, Y', strtotime($found['check_in_date'])); ?> to <?php echo date('M j, Y', strtotime($found['check_out_date'])); ?></div>
+                                        <div class="small mb-3"><strong>Total:</strong> ₱<?php echo number_format($found['total_amount'], 2); ?></div>
+                                        <div class="d-flex gap-2">
+                                            <button type="button" class="btn btn-outline-navy btn-sm" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print Receipt</button>
+                                        </div>
+                                    </div>
+                                <?php else: ?>
+                                    <div class="alert alert-danger small mt-3 mb-0" role="alert">
+                                        No booking found for reference <strong><?php echo htmlspecialchars($lookupRef); ?></strong>. Please check your input and try again.
+                                    </div>
+                                <?php endif; ?>
+                            <?php endif; ?>
                         </div>
                     </div>
                 </div>
