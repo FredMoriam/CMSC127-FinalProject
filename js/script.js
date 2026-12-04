@@ -150,7 +150,6 @@ document.addEventListener("DOMContentLoaded", function() {
     setupRoomsPage();
     setupBookingPage();
     setupGalleryPage();
-    setupReviewsPage();
     setupContactPage();
 });
 
@@ -747,121 +746,6 @@ function setupGalleryPage() {
             lightboxModal.show();
         });
     }
-}
-
-// reviews page filter and review submission
-function setupReviewsPage() {
-    var container = document.getElementById("reviewsContainer");
-    if (!container) {
-        return;
-    }
-
-    var storageKey = "hotelReviews";
-    if (!localStorage.getItem(storageKey)) {
-        var defaultReviews = [
-            {
-                name: "Maria Reyes",
-                type: "Couple · Quezon City",
-                room: "Deluxe Mountain View",
-                rating: 5,
-                text: "Walking distance to Session Road and Burnham Park! The fireplace lounge made our Baguio evenings unforgettable."
-            },
-            {
-                name: "Jun Dizon",
-                type: "Family · Pampanga",
-                room: "Family Highland Room",
-                rating: 5,
-                text: "Spacious room for the whole family, hot showers, and strawberry taho at breakfast. Will return for Panagbenga!"
-            },
-            {
-                name: "Angela Tan",
-                type: "Business · Makati",
-                room: "Pine Classic Room",
-                rating: 4,
-                text: "Quiet room, reliable fiber Wi-Fi for work calls, and warm Cordilleran staff who remembered my coffee order."
-            },
-            {
-                name: "Carlo Mendoza",
-                type: "Couple · Laguna",
-                room: "Session Executive Suite",
-                rating: 5,
-                text: "Panoramic city lights at night and spotless rooms. Best anniversary stay we have had up north."
-            }
-        ];
-        saveData(storageKey, defaultReviews);
-    }
-
-    var ratingFilter = document.getElementById("ratingFilter");
-
-    function displayReviews() {
-        var allReviews = loadSavedData(storageKey, []);
-        var sum = 0;
-        for (var i = 0; i < allReviews.length; i++) {
-            sum += allReviews[i].rating;
-        }
-        var average = (sum / allReviews.length).toFixed(1);
-        document.getElementById("averageScore").textContent = average;
-        document.getElementById("reviewCount").textContent = allReviews.length;
-
-        var selectedRating = ratingFilter.value;
-        var html = "";
-
-        for (var j = 0; j < allReviews.length; j++) {
-            var review = allReviews[j];
-            if (selectedRating === "all" || review.rating === Number(selectedRating)) {
-                var stars = "★".repeat(review.rating) + "☆".repeat(5 - review.rating);
-                var initials = review.name.slice(0, 2).toUpperCase();
-                html +=
-                    '<div class="col-md-6">' +
-                        '<article class="card info-card h-100 p-4">' +
-                            '<div class="d-flex justify-content-between align-items-center mb-2">' +
-                                '<div class="d-flex align-items-center gap-2">' +
-                                    '<span class="guest-avatar">' + cleanText(initials) + '</span>' +
-                                    '<div><strong>' + cleanText(review.name) + '</strong><div class="small text-muted">' + cleanText(review.type) + '</div></div>' +
-                                '</div>' +
-                                '<div class="star-rating">' + stars + '</div>' +
-                            '</div>' +
-                            '<p class="small text-muted mb-2">"' + cleanText(review.text) + '"</p>' +
-                            '<span class="small navy-text fw-semibold"><i class="bi bi-door-open gold-text me-1"></i>' + cleanText(review.room) + '</span>' +
-                        '</article>' +
-                    '</div>';
-            }
-        }
-        container.innerHTML = html;
-    }
-
-    var reviewForm = document.getElementById("reviewForm");
-    reviewForm.addEventListener("submit", function(event) {
-        event.preventDefault();
-        if (!reviewForm.checkValidity()) {
-            reviewForm.classList.add("was-validated");
-            return;
-        }
-
-        var newReview = {
-            name: document.getElementById("reviewerName").value.trim(),
-            type: document.getElementById("travelerType").value,
-            room: document.getElementById("roomStayed").value,
-            rating: Number(document.getElementById("starRating").value),
-            text: document.getElementById("reviewMessage").value.trim()
-        };
-
-        var allReviews = loadSavedData(storageKey, []);
-        allReviews.unshift(newReview);
-        saveData(storageKey, allReviews);
-
-        // IT IS IMPERATIVE THAT WE CALL THIS *BEFORE* RESETTING THE FORM
-        sendData(this, event.submitter);
-
-        reviewForm.reset();
-        reviewForm.classList.remove("was-validated");
-        ratingFilter.value = "all";
-        displayReviews();
-        showMessage("Salamat! Your guest review has been published.");
-    });
-
-    ratingFilter.addEventListener("change", displayReviews);
-    displayReviews();
 }
 
 // contact page local clock and inquiry form
