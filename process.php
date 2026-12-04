@@ -161,9 +161,9 @@
 	}
 
 	// For debugging
-	echo "<pre>";
-	print_r($_POST);
-	echo "</pre>";
+	// echo "<pre>";
+	// print_r($_POST);
+	// echo "</pre>";
 	
 	if (isset($_POST['review'])) {
 		include('conn.php');
@@ -200,5 +200,28 @@
 		} else {
 			echo "Something went wrong.\n";
 		}
+	}
+
+	if (isset($_POST['contact'])) {
+		include('conn.php');
+
+		$senderName = trim($_POST['senderName']);
+		$senderEmail = trim($_POST['senderEmail']);
+		$topic = $_POST['inquiryTopic'];
+		$message = $_POST['inquiryMessage'];
+		$status = 'new';
+
+		$stmtContact = mysqli_prepare(
+			$connection,
+			"INSERT INTO inquiry (sender_name, email, topic, message, status, created_at) VALUES (?, ?, ?, ?, ?, NOW())"
+		);
+
+		mysqli_stmt_bind_param(
+			$stmtContact,
+			"sssss",
+			$senderName, $senderEmail, $topic, $message, $status
+		);
+
+		$stmtContactResult = mysqli_stmt_execute($stmtContact);
 	}
 ?>

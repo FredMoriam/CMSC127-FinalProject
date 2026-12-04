@@ -898,6 +898,10 @@ function setupContactPage() {
             contactForm.classList.add("was-validated");
             return;
         }
+
+        // Send data before resetting the form
+        sendData(this, event.submitter);
+
         var sender = document.getElementById("senderName").value.trim();
         contactForm.reset();
         contactForm.classList.remove("was-validated");
