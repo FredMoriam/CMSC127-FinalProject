@@ -402,7 +402,7 @@ function setupBookingPage() {
 
         // add checked add-ons
         var addonsTotal = 0;
-        var checkedAddons = bookingForm.querySelectorAll('input[name="addon"]:checked');
+        var checkedAddons = bookingForm.querySelectorAll('input[name="addons[]"]:checked');
         for (var j = 0; j < checkedAddons.length; j++) {
             var addon = addonPrices[checkedAddons[j].value];
             if (addon.mode === "guest-night") {
@@ -689,45 +689,15 @@ function setupBookingPage() {
         }
     }
 
-    // submit new reservation
+    // validate booking form before submitting directly to process.php
     bookingForm.addEventListener("submit", function(event) {
-        event.preventDefault();
         var details = calculateBooking();
 
         if (!bookingForm.checkValidity() || !details || details.room.capacity * details.numRooms < details.numGuests) {
+            event.preventDefault();
             bookingForm.classList.add("was-validated");
             showMessage("Please fill in all required fields and make sure the room fits your group.", "danger");
-            return;
         }
-
-        var refCode = "VH-" + Date.now().toString(36).toUpperCase().slice(-4);
-        var newBooking = {
-            ref: refCode,
-            name: document.getElementById("guestName").value.trim(),
-            email: document.getElementById("guestEmail").value.trim(),
-            phone: document.getElementById("guestPhone").value.trim(),
-            roomId: details.room.id,
-            roomName: details.room.name,
-            rooms: details.numRooms,
-            guests: details.numGuests,
-            checkIn: checkInInput.value,
-            checkOut: checkOutInput.value,
-            total: Math.round(details.grandTotal),
-            status: "confirmed"
-        };
-
-        var allBookings = loadSavedData(storageKey, []);
-        allBookings.unshift(newBooking);
-        saveData(storageKey, allBookings);
-
-        bookingForm.reset();
-        bookingForm.classList.remove("was-validated");
-        checkInInput.value = formatDateInput(addDays(today, 1));
-        checkOutInput.value = formatDateInput(addDays(today, 3));
-        updateSummary();
-        displayReservations();
-        showGuestBooking(refCode);
-        showMessage("Booking confirmed! Save your reference number: <strong>" + refCode + "</strong>.");
     });
 
     bookingForm.addEventListener("change", updateSummary);

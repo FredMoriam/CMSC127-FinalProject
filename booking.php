@@ -58,32 +58,44 @@
         <!-- booking form and price summary -->
         <section class="py-5 cream-bg">
             <div class="container">
-                <div id="pageAlert"></div>
+                <div id="pageAlert">
+                    <?php if (isset($_GET['booked'])): ?>
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            Booking confirmed! Save your reference number: <strong><?php echo htmlspecialchars($_GET['booked']); ?></strong>.
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    <?php elseif (isset($_GET['error'])): ?>
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            Could not save reservation. Please check your dates and make sure the rooms fit your guests.
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    <?php endif; ?>
+                </div>
                 <div class="row g-4">
                     <div class="col-lg-8">
-                        <form id="bookingForm" class="card info-card p-4" novalidate>
+                        <form id="bookingForm" action="process.php" method="POST" class="card info-card p-4">
                             <h2 class="h4 mb-3">New Room Reservation</h2>
                             <div class="row g-3">
                                 <div class="col-md-4">
                                     <label for="checkInDate" class="form-label small fw-semibold">Check-in *</label>
-                                    <input type="date" id="checkInDate" class="form-control" required>
+                                    <input type="date" id="checkInDate" name="check_in" class="form-control" required>
                                 </div>
                                 <div class="col-md-4">
                                     <label for="checkOutDate" class="form-label small fw-semibold">Check-out *</label>
-                                    <input type="date" id="checkOutDate" class="form-control" required>
+                                    <input type="date" id="checkOutDate" name="check_out" class="form-control" required>
                                 </div>
                                 <div class="col-md-2 col-6">
                                     <label for="guestCount" class="form-label small fw-semibold">Guests</label>
-                                    <input type="number" id="guestCount" class="form-control" value="2" min="1" max="50" required>
+                                    <input type="number" id="guestCount" name="num_guests" class="form-control" value="2" min="1" max="50" required>
                                 </div>
                                 <div class="col-md-2 col-6">
                                     <label for="roomCount" class="form-label small fw-semibold">Rooms</label>
-                                    <input type="number" id="roomCount" class="form-control" value="1" min="1" max="15" required>
+                                    <input type="number" id="roomCount" name="num_rooms" class="form-control" value="1" min="1" max="25" required>
                                 </div>
 
                                 <div class="col-12">
                                     <label for="roomSelect" class="form-label small fw-semibold">Room Type *</label>
-                                    <select id="roomSelect" class="form-select" required>
+                                    <select id="roomSelect" name="room_code" class="form-select" required>
                                         <option value="standard">Pine Classic Room - ₱3,200/night (up to 2 guests)</option>
                                         <option value="deluxe">Deluxe Mountain View - ₱4,800/night (up to 2 guests)</option>
                                         <option value="family">Family Highland Room - ₱6,500/night (up to 4 guests)</option>
@@ -96,25 +108,25 @@
                                     <div class="row g-2 small">
                                         <div class="col-sm-6">
                                             <label class="form-check">
-                                                <input type="checkbox" class="form-check-input" name="addon" value="breakfast">
+                                                <input type="checkbox" class="form-check-input" name="addons[]" value="breakfast">
                                                 Breakfast Buffet (₱450/guest/night)
                                             </label>
                                         </div>
                                         <div class="col-sm-6">
                                             <label class="form-check">
-                                                <input type="checkbox" class="form-check-input" name="addon" value="shuttle">
+                                                <input type="checkbox" class="form-check-input" name="addons[]" value="shuttle">
                                                 Bus Terminal Shuttle (₱900)
                                             </label>
                                         </div>
                                         <div class="col-sm-6">
                                             <label class="form-check">
-                                                <input type="checkbox" class="form-check-input" name="addon" value="late">
+                                                <input type="checkbox" class="form-check-input" name="addons[]" value="late">
                                                 Late Check-out 4 PM (₱1,000/room)
                                             </label>
                                         </div>
                                         <div class="col-sm-6">
                                             <label class="form-check">
-                                                <input type="checkbox" class="form-check-input" name="addon" value="tour">
+                                                <input type="checkbox" class="form-check-input" name="addons[]" value="tour">
                                                 Baguio City Tour (₱1,800/guest)
                                             </label>
                                         </div>
@@ -123,19 +135,19 @@
 
                                 <div class="col-md-4">
                                     <label for="guestName" class="form-label small fw-semibold">Full Name *</label>
-                                    <input type="text" id="guestName" class="form-control" required minlength="2" placeholder="Juan Dela Cruz">
+                                    <input type="text" id="guestName" name="full_name" class="form-control" required minlength="2" placeholder="Juan Dela Cruz">
                                 </div>
                                 <div class="col-md-4">
                                     <label for="guestEmail" class="form-label small fw-semibold">Email *</label>
-                                    <input type="email" id="guestEmail" class="form-control" required placeholder="juan@email.com">
+                                    <input type="email" id="guestEmail" name="email" class="form-control" required placeholder="juan@email.com">
                                 </div>
                                 <div class="col-md-4">
                                     <label for="guestPhone" class="form-label small fw-semibold">Mobile Number *</label>
-                                    <input type="tel" id="guestPhone" class="form-control" required placeholder="09171234567">
+                                    <input type="tel" id="guestPhone" name="mobile_number" class="form-control" required placeholder="09171234567">
                                 </div>
 
                                 <div class="col-12">
-                                    <button type="submit" class="btn btn-gold btn-lg w-100">Confirm Reservation</button>
+                                    <button type="submit" name="book_room" value="1" class="btn btn-gold btn-lg w-100">Confirm Reservation</button>
                                 </div>
                             </div>
                         </form>
