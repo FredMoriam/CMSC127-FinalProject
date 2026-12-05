@@ -218,4 +218,56 @@
 
 		$stmtContactResult = mysqli_stmt_execute($stmtContact);
 	}
+
+	if (isset($_POST['delete_booking'])) {
+		include('conn.php');
+
+		$bookingId = isset($_POST['booking_id']) ? (int) $_POST['booking_id'] : 0;
+		if ($bookingId <= 0) {
+			header("Location: bookings.php?delete_error=invalid");
+			exit;
+		}
+
+		// payments are financial records: refuse to delete a booking that has any
+		$stmtPayments = mysqli_prepare($connection, "SELECT COUNT(*) AS cnt FROM payment WHERE booking_id = ?");
+		mysqli_stmt_bind_param($stmtPayments, "i", $bookingId);
+		mysqli_stmt_execute($stmtPayments);
+		$paymentRow = mysqli_fetch_assoc(mysqli_stmt_get_result($stmtPayments));
+		if ((int) $paymentRow['cnt'] > 0) {
+			header("Location: bookings.php?delete_error=has_payments");
+			exit;
+		}
+
+		// booking_addon and booking_room rows are removed by ON DELETE CASCADE
+		// review.booking_id is set to NULL by ON DELETE SET NULL
+		$stmtDeleteBooking = mysqli_prepare($connection, "DELETE FROM booking WHERE booking_id = ?");
+		mysqli_stmt_bind_param($stmtDeleteBooking, "i", $bookingId);
+
+		if (mysqli_stmt_execute($stmtDeleteBooking) && mysqli_stmt_affected_rows($stmtDeleteBooking) > 0) {
+			header("Location: bookings.php?deleted=1");
+		} else {
+			header("Location: bookings.php?delete_error=not_found");
+		}
+		exit;
+	}
+
+	if (isset($_POST['delete_review'])) {
+		include('conn.php');
+
+		$reviewId = isset($_POST['review_id']) ? (int) $_POST['review_id'] : 0;
+		if ($reviewId <= 0) {
+			header("Location: reviews.php?delete_error=invalid");
+			exit;
+		}
+
+		$stmtDeleteReview = mysqli_prepare($connection, "DELETE FROM review WHERE review_id = ?");
+		mysqli_stmt_bind_param($stmtDeleteReview, "i", $reviewId);
+
+		if (mysqli_stmt_execute($stmtDeleteReview) && mysqli_stmt_affected_rows($stmtDeleteReview) > 0) {
+			header("Location: reviews.php?deleted=1");
+		} else {
+			header("Location: reviews.php?delete_error=not_found");
+		}
+		exit;
+	}
 ?>
