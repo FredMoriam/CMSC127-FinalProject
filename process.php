@@ -202,7 +202,7 @@
 		$senderName = trim($_POST['senderName']);
 		$senderEmail = trim($_POST['senderEmail']);
 		$topic = $_POST['inquiryTopic'];
-		$message = $_POST['inquiryMessage'];
+		$message = trim($_POST['inquiryMessage']);
 		$status = 'new';
 
 		$stmtContact = mysqli_prepare(
