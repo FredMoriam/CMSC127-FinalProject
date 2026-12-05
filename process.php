@@ -219,38 +219,55 @@
 		$stmtContactResult = mysqli_stmt_execute($stmtContact);
 	}
 
-	function setBookingStatus($refCode, $status) {
+	if (isset($_POST['delete_booking'])) {
 		include('conn.php');
 
-		// Check if booking exists
-		$stmt_select = mysqli_prepare(
-			$connection,
-			"SELECT COUNT(*) FROM booking WHERE reference_no = ?"
-		);
-		mysqli_stmt_bind_param(
-			$stmt_select,
-			"s",
-			$refCode
-		);
-		mysqli_stmt_execute($stmt_select);
-
-		if ($mysqli_stmt_get_result(stmt_select) != 1) {
-			return false;
+		$bookingId = isset($_POST['booking_id']) ? (int) $_POST['booking_id'] : 0;
+		if ($bookingId <= 0) {
+			header("Location: bookings.php?delete_error=invalid");
+			exit;
 		}
 
-		// Update the status
-		$stmt_update = mysqli_prepare(
-			$connection,
-			"UPDATE booking SET status = ? WHERE reference_no = ?"
-		);
+		// payments are financial records: refuse to delete a booking that has any
+		$stmtPayments = mysqli_prepare($connection, "SELECT COUNT(*) AS cnt FROM payment WHERE booking_id = ?");
+		mysqli_stmt_bind_param($stmtPayments, "i", $bookingId);
+		mysqli_stmt_execute($stmtPayments);
+		$paymentRow = mysqli_fetch_assoc(mysqli_stmt_get_result($stmtPayments));
+		if ((int) $paymentRow['cnt'] > 0) {
+			header("Location: bookings.php?delete_error=has_payments");
+			exit;
+		}
 
-		mysqli_stmt_bind_param(
-			$stmt_update,
-			"ss",
-			$status, $refCode
-		);
+		// booking_addon and booking_room rows are removed by ON DELETE CASCADE
+		// review.booking_id is set to NULL by ON DELETE SET NULL
+		$stmtDeleteBooking = mysqli_prepare($connection, "DELETE FROM booking WHERE booking_id = ?");
+		mysqli_stmt_bind_param($stmtDeleteBooking, "i", $bookingId);
 
-		$result = mysqli_stmt_execute($stmt_update);
-		return true;
+		if (mysqli_stmt_execute($stmtDeleteBooking) && mysqli_stmt_affected_rows($stmtDeleteBooking) > 0) {
+			header("Location: bookings.php?deleted=1");
+		} else {
+			header("Location: bookings.php?delete_error=not_found");
+		}
+		exit;
+	}
+
+	if (isset($_POST['delete_review'])) {
+		include('conn.php');
+
+		$reviewId = isset($_POST['review_id']) ? (int) $_POST['review_id'] : 0;
+		if ($reviewId <= 0) {
+			header("Location: reviews.php?delete_error=invalid");
+			exit;
+		}
+
+		$stmtDeleteReview = mysqli_prepare($connection, "DELETE FROM review WHERE review_id = ?");
+		mysqli_stmt_bind_param($stmtDeleteReview, "i", $reviewId);
+
+		if (mysqli_stmt_execute($stmtDeleteReview) && mysqli_stmt_affected_rows($stmtDeleteReview) > 0) {
+			header("Location: reviews.php?deleted=1");
+		} else {
+			header("Location: reviews.php?delete_error=not_found");
+		}
+		exit;
 	}
 ?>
