@@ -218,4 +218,39 @@
 
 		$stmtContactResult = mysqli_stmt_execute($stmtContact);
 	}
+
+	function setBookingStatus($refCode, $status) {
+		include('conn.php');
+
+		// Check if booking exists
+		$stmt_select = mysqli_prepare(
+			$connection,
+			"SELECT COUNT(*) FROM booking WHERE reference_no = ?"
+		);
+		mysqli_stmt_bind_param(
+			$stmt_select,
+			"s",
+			$refCode
+		);
+		mysqli_stmt_execute($stmt_select);
+
+		if ($mysqli_stmt_get_result(stmt_select) != 1) {
+			return false;
+		}
+
+		// Update the status
+		$stmt_update = mysqli_prepare(
+			$connection,
+			"UPDATE booking SET status = ? WHERE reference_no = ?"
+		);
+
+		mysqli_stmt_bind_param(
+			$stmt_update,
+			"ss",
+			$status, $refCode
+		);
+
+		$result = mysqli_stmt_execute($stmt_update);
+		return true;
+	}
 ?>
