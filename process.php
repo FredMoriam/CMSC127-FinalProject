@@ -202,7 +202,7 @@
 		$senderName = trim($_POST['senderName']);
 		$senderEmail = trim($_POST['senderEmail']);
 		$topic = $_POST['inquiryTopic'];
-		$message = $_POST['inquiryMessage'];
+		$message = trim($_POST['inquiryMessage']);
 		$status = 'new';
 
 		$stmtContact = mysqli_prepare(
@@ -268,6 +268,47 @@
 		} else {
 			header("Location: reviews.php?delete_error=not_found");
 		}
+		exit;
+	}
+
+	if (isset($_POST['update_booking_status'])) {
+		include('conn.php');
+
+		$refCode = trim($_POST['refCode']);
+		// TODO: should we validate refCode here? or rekta query na
+		$status = $_POST['status'];
+
+		// Check if booking exists
+		$stmt_select = mysqli_prepare(
+			$connection,
+			"SELECT COUNT(*) FROM booking WHERE reference_no = ?"
+		);
+		mysqli_stmt_bind_param(
+			$stmt_select,
+			"s",
+			$refCode
+		);
+		mysqli_stmt_execute($stmt_select);
+
+		if ((int) $mysqli_stmt_get_result(stmt_select) != 1) {
+			// TODO: redirect to admin dashboard
+			exit;
+		}
+
+		// Update the status
+		$stmt_update = mysqli_prepare(
+			$connection,
+			"UPDATE booking SET status = ? WHERE reference_no = ?"
+		);
+
+		mysqli_stmt_bind_param(
+			$stmt_update,
+			"ss",
+			$status, $refCode
+		);
+
+		$result = mysqli_stmt_execute($stmt_update);
+		// Return result to admin dashboard
 		exit;
 	}
 ?>
