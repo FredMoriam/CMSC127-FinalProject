@@ -1,10 +1,6 @@
 <?php
 	// Standalone Database Recovery & Security page (Admin only).
 
-	require 'auth.php';
-	$staff = require_staff();
-	include('conn.php');
-
 	// Store the activity log and safety-backup pointer in the computer's temp folder
 	$auditLogFile = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'vicentenium_security_audit.log';
 	$safetyMetaFile = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'vicentenium_last_safety.txt';
@@ -25,154 +21,159 @@
 		@file_put_contents($logFile, $line, FILE_APPEND | LOCK_EX);
 	}
 
-	// Only accounts with the 'admin' role may open this page.
-	// If front desk, housekeeping, or kitchen staff try to visit recovery.php, block them and log it.
-	if (($staff['role'] ?? '') !== 'admin') {
-		write_audit_log($auditLogFile, $staff, 'ACCESS_RECOVERY_PORTAL', 'DENIED', 'Non-admin role attempted access');
-		http_response_code(403);
-		?>
-		<!DOCTYPE html>
-		<html lang="en">
-		<head>
-			<meta charset="UTF-8">
-			<meta name="viewport" content="width=device-width, initial-scale=1.0">
-			<title>403 Forbidden | Vicentenium Hotel</title>
-			<link rel="stylesheet" href="vendor/bootstrap/bootstrap.min.css">
-			<link rel="stylesheet" href="css/style.css">
-		</head>
-		<body class="cream-bg d-flex align-items-center" style="min-height:100vh;">
-			<div class="container" style="max-width:480px;">
-				<div class="card info-card p-4 text-center">
-					<h1 class="h4 text-danger mb-2">Access Restricted (403)</h1>
-					<p class="small text-muted mb-3">Only <strong>Admin</strong> accounts can access Database Recovery &amp; Security controls. This attempt has been logged.</p>
-					<a href="admin.php" class="btn btn-navy btn-sm">Return to Staff Dashboard</a>
+	if (realpath(__FILE__) === realpath($_SERVER['SCRIPT_FILENAME'])) {
+		require 'auth.php';
+		$staff = require_staff();
+		include('conn.php');
+
+		// Only accounts with the 'admin' role may open this page.
+		// If front desk, housekeeping, or kitchen staff try to visit recovery.php, block them and log it.
+		if (($staff['role'] ?? '') !== 'admin') {
+			write_audit_log($auditLogFile, $staff, 'ACCESS_RECOVERY_PORTAL', 'DENIED', 'Non-admin role attempted access');
+			http_response_code(403);
+			?>
+			<!DOCTYPE html>
+			<html lang="en">
+			<head>
+				<meta charset="UTF-8">
+				<meta name="viewport" content="width=device-width, initial-scale=1.0">
+				<title>403 Forbidden | Vicentenium Hotel</title>
+				<link rel="stylesheet" href="vendor/bootstrap/bootstrap.min.css">
+				<link rel="stylesheet" href="css/style.css">
+			</head>
+			<body class="cream-bg d-flex align-items-center" style="min-height:100vh;">
+				<div class="container" style="max-width:480px;">
+					<div class="card info-card p-4 text-center">
+						<h1 class="h4 text-danger mb-2">Access Restricted (403)</h1>
+						<p class="small text-muted mb-3">Only <strong>Admin</strong> accounts can access Database Recovery &amp; Security controls. This attempt has been logged.</p>
+						<a href="admin.php" class="btn btn-navy btn-sm">Return to Staff Dashboard</a>
+					</div>
 				</div>
-			</div>
-		</body>
-		</html>
-		<?php
-		exit;
-	}
-
-	// 1. HEALTH & SECURITY CHECKS 
-	// Load all staff accounts so we can display them and check their password security.
-	$staffRows = mysqli_fetch_all(
-		mysqli_query($connection, "SELECT staff_id, username, password_hash, full_name, role, is_active FROM staff ORDER BY staff_id"),
-		MYSQLI_ASSOC
-	);
-
-	// Make sure every staff password is properly encrypted (bcrypt) and at least one admin is active.
-	$unhashedCount = 0;
-	$activeAdmins = 0;
-	foreach ($staffRows as $sr) {
-		$info = password_get_info($sr['password_hash']);
-		if (($info['algoName'] ?? 'unknown') !== 'bcrypt') {
-			$unhashedCount++;
+			</body>
+			</html>
+			<?php
+			exit;
 		}
-		if ($sr['role'] === 'admin' && (int) $sr['is_active'] === 1) {
-			$activeAdmins++;
+
+		// 1. HEALTH & SECURITY CHECKS 
+		// Load all staff accounts so we can display them and check their password security.
+		$staffRows = mysqli_fetch_all(
+			mysqli_query($connection, "SELECT staff_id, username, password_hash, full_name, role, is_active FROM staff ORDER BY staff_id"),
+			MYSQLI_ASSOC
+		);
+
+		// Make sure every staff password is properly encrypted (bcrypt) and at least one admin is active.
+		$unhashedCount = 0;
+		$activeAdmins = 0;
+		foreach ($staffRows as $sr) {
+			$info = password_get_info($sr['password_hash']);
+			if (($info['algoName'] ?? 'unknown') !== 'bcrypt') {
+				$unhashedCount++;
+			}
+			if ($sr['role'] === 'admin' && (int) $sr['is_active'] === 1) {
+				$activeAdmins++;
+			}
 		}
-	}
 
-	// Check if any booking somehow has a check-out date on or before its check-in date.
-	$badDatesCount = (int) mysqli_fetch_row(
-		mysqli_query($connection, "SELECT COUNT(*) FROM booking WHERE check_out_date <= check_in_date")
-	)[0];
+		// Check if any booking somehow has a check-out date on or before its check-in date.
+		$badDatesCount = (int) mysqli_fetch_row(
+			mysqli_query($connection, "SELECT COUNT(*) FROM booking WHERE check_out_date <= check_in_date")
+		)[0];
 
-	// Check if any room is marked 'occupied' without a checked-in guest (or marked 'available' when a guest is checked in).
-	$roomMismatchCount = (int) mysqli_fetch_row(
-		mysqli_query($connection,
-			"SELECT COUNT(*) FROM room r
-			 WHERE (r.status = 'occupied' AND NOT EXISTS (
-			          SELECT 1 FROM booking_room br JOIN booking b ON b.booking_id = br.booking_id
-			           WHERE br.room_id = r.room_id AND b.status = 'checked-in'
-			       ))
-			    OR (r.status = 'available' AND EXISTS (
-			          SELECT 1 FROM booking_room br JOIN booking b ON b.booking_id = br.booking_id
-			           WHERE br.room_id = r.room_id AND b.status = 'checked-in'
-			       ))")
-	)[0];
+		// Check if any room is marked 'occupied' without a checked-in guest (or marked 'available' when a guest is checked in).
+		$roomMismatchCount = (int) mysqli_fetch_row(
+			mysqli_query($connection,
+				"SELECT COUNT(*) FROM room r
+				 WHERE (r.status = 'occupied' AND NOT EXISTS (
+				          SELECT 1 FROM booking_room br JOIN booking b ON b.booking_id = br.booking_id
+				           WHERE br.room_id = r.room_id AND b.status = 'checked-in'
+				       ))
+				    OR (r.status = 'available' AND EXISTS (
+				          SELECT 1 FROM booking_room br JOIN booking b ON b.booking_id = br.booking_id
+				           WHERE br.room_id = r.room_id AND b.status = 'checked-in'
+				       ))")
+		)[0];
 
-	// Check if PHP hides the login session cookie from JavaScript (helps prevent cookie theft).
-	$cookieHttpOnly = (bool) ini_get('session.cookie_httponly');
+		// Check if PHP hides the login session cookie from JavaScript (helps prevent cookie theft).
+		$cookieHttpOnly = (bool) ini_get('session.cookie_httponly');
 
-	// Put all 5 health & security checks into a clean list for the table on the page.
-	$securityChecks = [
-		[
-			'label' => 'Password Encryption (Bcrypt)',
-			'ok'    => $unhashedCount === 0,
-			'note'  => $unhashedCount === 0 ? 'All ' . count($staffRows) . ' staff accounts use encrypted passwords.' : $unhashedCount . ' account(s) are missing proper password encryption.'
-		],
-		[
-			'label' => 'Active Admin Coverage',
-			'ok'    => $activeAdmins >= 1,
-			'note'  => $activeAdmins . ' active admin account(s) configured.'
-		],
-		[
-			'label' => 'Session Cookie Protection',
-			'ok'    => $cookieHttpOnly,
-			'note'  => $cookieHttpOnly ? 'Browser scripts are blocked from reading login cookies.' : 'Turn on session.cookie_httponly = 1 in php.ini to protect login cookies.'
-		],
-		[
-			'label' => 'Booking Date Integrity',
-			'ok'    => $badDatesCount === 0,
-			'note'  => $badDatesCount === 0 ? 'All bookings have valid check-in and check-out dates.' : $badDatesCount . ' booking(s) have invalid date ranges.'
-		],
-		[
-			'label' => 'Room Status Sync',
-			'ok'    => $roomMismatchCount === 0,
-			'note'  => $roomMismatchCount === 0 ? 'All room statuses match current checked-in guests.' : $roomMismatchCount . ' room(s) are out of sync with active check-ins.'
-		],
-	];
+		// Put all 5 health & security checks into a clean list for the table on the page.
+		$securityChecks = [
+			[
+				'label' => 'Password Encryption (Bcrypt)',
+				'ok'    => $unhashedCount === 0,
+				'note'  => $unhashedCount === 0 ? 'All ' . count($staffRows) . ' staff accounts use encrypted passwords.' : $unhashedCount . ' account(s) are missing proper password encryption.'
+			],
+			[
+				'label' => 'Active Admin Coverage',
+				'ok'    => $activeAdmins >= 1,
+				'note'  => $activeAdmins . ' active admin account(s) configured.'
+			],
+			[
+				'label' => 'Session Cookie Protection',
+				'ok'    => $cookieHttpOnly,
+				'note'  => $cookieHttpOnly ? 'Browser scripts are blocked from reading login cookies.' : 'Turn on session.cookie_httponly = 1 in php.ini to protect login cookies.'
+			],
+			[
+				'label' => 'Booking Date Integrity',
+				'ok'    => $badDatesCount === 0,
+				'note'  => $badDatesCount === 0 ? 'All bookings have valid check-in and check-out dates.' : $badDatesCount . ' booking(s) have invalid date ranges.'
+			],
+			[
+				'label' => 'Room Status Sync',
+				'ok'    => $roomMismatchCount === 0,
+				'note'  => $roomMismatchCount === 0 ? 'All room statuses match current checked-in guests.' : $roomMismatchCount . ' room(s) are out of sync with active check-ins.'
+			],
+		];
 
-	// 2. CANCELLED BOOKINGS THAT CAN BE RECOVERED 
-	// Fetch the 25 most recently cancelled bookings
-	$cancelledBookings = mysqli_fetch_all(
-		mysqli_query($connection,
-			"SELECT b.booking_id, b.reference_no, b.check_in_date, b.check_out_date,
-			        b.num_guests, b.num_rooms, b.total_amount, b.cancelled_at,
-			        g.full_name, rt.name AS room_name
-			 FROM booking b
-			 JOIN guest g ON g.guest_id = b.guest_id
-			 JOIN room_type rt ON rt.room_type_id = b.room_type_id
-			 WHERE b.status = 'cancelled'
-			 ORDER BY COALESCE(b.cancelled_at, b.created_at) DESC
-			 LIMIT 25"),
-		MYSQLI_ASSOC
-	);
+		// 2. CANCELLED BOOKINGS THAT CAN BE RECOVERED 
+		// Fetch the 25 most recently cancelled bookings
+		$cancelledBookings = mysqli_fetch_all(
+			mysqli_query($connection,
+				"SELECT b.booking_id, b.reference_no, b.check_in_date, b.check_out_date,
+				        b.num_guests, b.num_rooms, b.total_amount, b.cancelled_at,
+				        g.full_name, rt.name AS room_name
+				 FROM booking b
+				 JOIN guest g ON g.guest_id = b.guest_id
+				 JOIN room_type rt ON rt.room_type_id = b.room_type_id
+				 WHERE b.status = 'cancelled'
+				 ORDER BY COALESCE(b.cancelled_at, b.created_at) DESC
+				 LIMIT 25"),
+			MYSQLI_ASSOC
+		);
 
-	// 3. CHECK FOR AN AUTOMATIC PRE-RESTORE SAFETY BACKUP 
-	// Whenever an admin restores a database file, we automatically save a backup right before
-	$lastSafetyPath = file_exists($safetyMetaFile) ? trim((string) @file_get_contents($safetyMetaFile)) : '';
-	$hasSafetyBackup = ($lastSafetyPath !== '' && file_exists($lastSafetyPath));
+		// 3. CHECK FOR AN AUTOMATIC PRE-RESTORE SAFETY BACKUP 
+		// Whenever an admin restores a database file, we automatically save a backup right before
+		$lastSafetyPath = file_exists($safetyMetaFile) ? trim((string) @file_get_contents($safetyMetaFile)) : '';
+		$hasSafetyBackup = ($lastSafetyPath !== '' && file_exists($lastSafetyPath));
 
-	// 4. LOAD RECENT ACTIVITY LOG LINES 
-	// Read the last 25 log entries and show the newest ones at the top.
-	$auditLines = [];
-	if (file_exists($auditLogFile)) {
-		$allLines = file($auditLogFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-		$auditLines = array_reverse(array_slice($allLines, -25));
-	}
+		// 4. LOAD RECENT ACTIVITY LOG LINES 
+		// Read the last 25 log entries and show the newest ones at the top.
+		$auditLines = [];
+		if (file_exists($auditLogFile)) {
+			$allLines = file($auditLogFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+			$auditLines = array_reverse(array_slice($allLines, -25));
+		}
 
-	// Alert banners shown at the top after an action finishes in recovery_action.php.
-	$messages = [
-		'restored_sql'     => ['success', 'Database successfully restored from your SQL backup file. A safety copy of the previous data was saved automatically.'],
-		'reverted_safety'  => ['warning', 'The uploaded SQL file had an error halfway through, so the system automatically restored the pre-restore safety backup.'],
-		'booking_restored' => ['success', 'Cancelled booking restored back to confirmed.'],
-		'rooms_reconciled' => ['success', 'Room statuses synced with active check-ins.'],
-		'staff_created'    => ['success', 'New staff account created with an encrypted password.'],
-		'password_updated' => ['success', 'Staff password updated and re-encrypted.'],
-		'staff_toggled'    => ['success', 'Staff account active status updated.'],
-	];
-	$errors = [
-		'invalid_file'     => 'Please choose a valid, non-empty .sql backup file from your computer.',
-		'no_rooms'         => 'Cannot restore that booking—not enough rooms of that type are free for those dates.',
-		'bad_booking'      => 'That booking is no longer cancelled.',
-		'weak_password'    => 'Password must be at least 8 characters long.',
-		'duplicate_user'   => 'That username already exists.',
-		'self_disable'     => 'You cannot disable your own currently logged-in admin account.',
-		'failed'           => 'Something went wrong and any partial changes were undone.',
-	];
+		// Alert banners shown at the top after an action finishes in recovery_action.php.
+		$messages = [
+			'restored_sql'     => ['success', 'Database successfully restored from your SQL backup file. A safety copy of the previous data was saved automatically.'],
+			'reverted_safety'  => ['warning', 'The uploaded SQL file had an error halfway through, so the system automatically restored the pre-restore safety backup.'],
+			'booking_restored' => ['success', 'Cancelled booking restored back to confirmed.'],
+			'rooms_reconciled' => ['success', 'Room statuses synced with active check-ins.'],
+			'staff_created'    => ['success', 'New staff account created with an encrypted password.'],
+			'password_updated' => ['success', 'Staff password updated and re-encrypted.'],
+			'staff_toggled'    => ['success', 'Staff account active status updated.'],
+		];
+		$errors = [
+			'invalid_file'     => 'Please choose a valid, non-empty .sql backup file from your computer.',
+			'no_rooms'         => 'Cannot restore that booking—not enough rooms of that type are free for those dates.',
+			'bad_booking'      => 'That booking is no longer cancelled.',
+			'weak_password'    => 'Password must be at least 8 characters long.',
+			'duplicate_user'   => 'That username already exists.',
+			'self_disable'     => 'You cannot disable your own currently logged-in admin account.',
+			'failed'           => 'Something went wrong and any partial changes were undone.',
+		];
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -511,3 +512,4 @@
 	<script src="vendor/bootstrap/bootstrap.bundle.min.js"></script>
 </body>
 </html>
+<?php } ?>
