@@ -1,26 +1,9 @@
 <?php
 	// Backend POST handler for recovery.php.
 	require 'auth.php';
+	require_once 'recovery.php';
 	$staff = require_staff();
 	include('conn.php');
-
-	$auditLogFile = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'vicentenium_security_audit.log';
-	$safetyMetaFile = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'vicentenium_last_safety.txt';
-
-	function write_audit_log($logFile, $staff, $action, $status, $detail = '') {
-		$ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
-		$user = ($staff['username'] ?? 'unknown') . ' (' . ($staff['role'] ?? 'none') . ')';
-		$line = sprintf(
-			"[%s] [%s] user=%s ip=%s action=%s %s\n",
-			date('Y-m-d H:i:s'),
-			strtoupper($status),
-			$user,
-			$ip,
-			$action,
-			$detail
-		);
-		@file_put_contents($logFile, $line, FILE_APPEND | LOCK_EX);
-	}
 
 	if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 		header("Location: recovery.php");
