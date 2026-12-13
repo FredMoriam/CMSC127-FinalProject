@@ -6,7 +6,7 @@
     <title>Book a Room | Vicentenium Hotel</title>
     <link rel="stylesheet" href="vendor/bootstrap/bootstrap.min.css">
     <link rel="stylesheet" href="vendor/bootstrap-icons/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/style.css?v=<?php echo filemtime(__DIR__ . "/css/style.css"); ?>">
 </head>
 <body>
 
@@ -232,7 +232,6 @@
             <div class="container">
                 <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
                     <div>
-                        <span class="gold-text text-uppercase small fw-semibold">Staff Portal</span>
                         <h2 class="mb-0">Front Desk Dashboard</h2>
                     </div>
                     <div class="d-flex gap-2 flex-wrap align-items-center">

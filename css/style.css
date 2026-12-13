@@ -240,10 +240,9 @@ h1, h2, h3 {
 
 /* booking and front desk status */
 .stat-box {
-    border-left: 4px solid #c9a24a;
-    border-radius: 10px;
+    border-radius: 12px;
     background-color: #ffffff;
-    box-shadow: 0 4px 14px rgba(15, 30, 61, 0.08);
+    box-shadow: 0 5px 20px rgba(15, 30, 61, 0.09);
 }
 
 .status-label {

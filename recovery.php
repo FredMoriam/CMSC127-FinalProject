@@ -184,13 +184,19 @@
 	<!-- Reuses the same Bootstrap and theme stylesheets as the rest of the site -->
 	<link rel="stylesheet" href="vendor/bootstrap/bootstrap.min.css">
 	<link rel="stylesheet" href="vendor/bootstrap-icons/bootstrap-icons.min.css">
-	<link rel="stylesheet" href="css/style.css">
+	<link rel="stylesheet" href="css/style.css?v=<?php echo filemtime(__DIR__ . "/css/style.css"); ?>">
 	<style>
 		body { background: #faf7f0; }
-		.admin-bar { background: #0f1e3d; position: sticky; top: 0; z-index: 1020; }
-		.admin-bar .nav-link { color: rgba(255,255,255,.75); font-size: 14px; padding: 6px 10px; border-radius: 6px; }
-		.admin-bar .nav-link:hover { color: #fff; background: rgba(255,255,255,.08); }
-		.panel { background: #fff; border-radius: 10px; box-shadow: 0 4px 14px rgba(15,30,61,.08); padding: 20px; height: 100%; }
+		html { scroll-padding-top: 90px; }
+		/* same navy bar and photo banner as admin.php */
+		.admin-bar { position: sticky; top: 0; z-index: 1020; }
+		.admin-bar .nav-link { font-size: 15px; }
+		@media (min-width: 1200px) { .admin-bar .navbar-nav .nav-link { padding: 6px 9px; } }
+		.admin-bar .account-toggle { color: #c9a24a; }
+		.admin-bar .dropdown-item:active { background: #0f1e3d; }
+		.admin-hero { padding: 56px 0 48px; text-align: left; }
+		.admin-hero .container-xl { position: relative; z-index: 1; }
+		.panel { background: #fff; border-radius: 12px; box-shadow: 0 5px 20px rgba(15,30,61,.09); padding: 20px; height: 100%; }
 		.panel h3 { font-size: 1.05rem; margin-bottom: 12px; }
 		.stat-note { font-size: 12px; color: #6b7280; }
 		.table-sm td, .table-sm th { font-size: 13px; }
@@ -200,30 +206,48 @@
 <body>
 
 	<!-- Top navigation bar matching admin.php -->
-	<header class="admin-bar py-2">
-		<div class="container-xl d-flex flex-wrap align-items-center gap-2">
-			<a href="admin.php" class="text-decoration-none me-2">
-				<span class="brand-title fw-bold">Vicentenium</span>
-				<span class="gold-text small ms-1">Recovery &amp; Security</span>
-			</a>
-			<nav class="d-flex flex-wrap gap-1 flex-grow-1">
-				<a class="nav-link" href="#backup-restore"><i class="bi bi-database-check me-1"></i>Backup &amp; Restore</a>
-				<a class="nav-link" href="#record-recovery"><i class="bi bi-arrow-counterclockwise me-1"></i>Record Recovery</a>
-				<a class="nav-link" href="#security-audit"><i class="bi bi-shield-check me-1"></i>Security Checks</a>
-				<a class="nav-link" href="#staff-security"><i class="bi bi-person-lock me-1"></i>Staff Access</a>
-				<a class="nav-link" href="#audit-log"><i class="bi bi-journal-code me-1"></i>Activity Log</a>
-			</nav>
-			<a href="admin.php" class="btn btn-outline-light btn-sm"><i class="bi bi-arrow-left me-1"></i>Dashboard</a>
-			<a href="logout.php" class="btn btn-outline-warning btn-sm"><i class="bi bi-box-arrow-right me-1"></i>Log out</a>
-		</div>
+	<header class="admin-bar">
+		<nav class="navbar navbar-expand-xl navbar-dark hotel-navbar" aria-label="Recovery sections">
+			<div class="container-xl">
+				<a class="navbar-brand d-flex align-items-center gap-2" href="admin.php">
+					<span class="logo-circle">V</span>
+					<span class="brand-title fw-bold">Vicentenium <small class="gold-text fs-6 fw-normal">Hotel</small></span>
+				</a>
+				<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#recoveryMenu" aria-controls="recoveryMenu" aria-expanded="false" aria-label="Toggle menu">
+					<span class="navbar-toggler-icon"></span>
+				</button>
+				<div class="collapse navbar-collapse" id="recoveryMenu">
+					<ul class="navbar-nav ms-auto align-items-xl-center">
+						<li class="nav-item"><a class="nav-link" href="#backup-restore">Backup &amp; Restore</a></li>
+						<li class="nav-item"><a class="nav-link" href="#record-recovery">Record Recovery</a></li>
+						<li class="nav-item"><a class="nav-link" href="#security-audit">Security Checks</a></li>
+						<li class="nav-item"><a class="nav-link" href="#staff-security">Staff Access</a></li>
+						<li class="nav-item"><a class="nav-link" href="#audit-log">Activity Log</a></li>
+						<li class="nav-item dropdown ms-xl-2">
+							<a class="nav-link dropdown-toggle account-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+								<i class="bi bi-person-circle me-1"></i><?php echo e($staff['name']); ?>
+							</a>
+							<ul class="dropdown-menu dropdown-menu-end">
+								<li><span class="dropdown-item-text small text-muted">Signed in as Admin</span></li>
+								<li><a class="dropdown-item" href="admin.php"><i class="bi bi-speedometer2 me-2"></i>Staff dashboard</a></li>
+								<li><hr class="dropdown-divider"></li>
+								<li><a class="dropdown-item" href="logout.php"><i class="bi bi-box-arrow-right me-2"></i>Log out</a></li>
+							</ul>
+						</li>
+					</ul>
+				</div>
+			</div>
+		</nav>
 	</header>
 
-	<main class="container-xl py-4">
-		<div class="mb-3">
-			<span class="gold-text text-uppercase small fw-semibold">Admin Controls</span>
-			<h1 class="h3 mb-0">Database Recovery &amp; Security Center</h1>
-			<div class="small text-muted">Logged in as <?php echo e($staff['name']); ?> (Admin) · Backups save directly to your computer</div>
+	<section class="page-header admin-hero" style="background-image: url('images/heritage.jpg');">
+		<div class="container-xl">
+			<h1 class="h2 mb-1">Database Recovery &amp; Security</h1>
+			<p class="mb-0">Back up and restore the database, recover cancelled bookings, and manage staff access.</p>
 		</div>
+	</section>
+
+	<main class="container-xl py-4">
 
 		<!-- Success or error banner after submitting any form on this page -->
 		<?php if (isset($_GET['msg'], $messages[$_GET['msg']])): ?>
@@ -508,6 +532,13 @@
 			</div>
 		</section>
 	</main>
+
+	<footer class="hotel-footer py-4">
+		<div class="container-xl small d-flex flex-wrap justify-content-between align-items-center gap-2">
+			<span>© <?php echo date('Y'); ?> Vicentenium Hotel · 88 Leonard Wood Rd, Baguio City · (074) 442-8888</span>
+			<a href="admin.php">Back to staff dashboard</a>
+		</div>
+	</footer>
 
 	<script src="vendor/bootstrap/bootstrap.bundle.min.js"></script>
 </body>
