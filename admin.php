@@ -404,12 +404,28 @@
 				<h1 class="h2 mb-1">Good <?php echo (int) date('G') < 12 ? 'morning' : ((int) date('G') < 18 ? 'afternoon' : 'evening'); ?>, <?php echo e($staff['name']); ?></h1>
 				<p class="mb-0"><?php echo date('l, F j, Y'); ?></p>
 			</div>
-			<?php if (can('money') || can('occupancy')): ?>
-				<form method="GET" class="d-flex align-items-center gap-2">
-					<label for="month" class="small fw-semibold">Report month</label>
-					<input type="month" id="month" name="month" value="<?php echo e($month); ?>" class="form-control form-control-sm" style="width:auto">
-					<button class="btn btn-gold btn-sm">Show</button>
-				</form>
+			<?php if (can('money') || can('occupancy') || can('bookings')): ?>
+				<div class="d-flex flex-column align-items-end gap-2">
+					<?php if (can('money') || can('occupancy')): ?>
+						<form method="GET" class="d-flex align-items-center gap-2">
+							<label for="month" class="small fw-semibold">Report month</label>
+							<input type="month" id="month" name="month" value="<?php echo e($month); ?>" class="form-control form-control-sm" style="width:auto">
+							<button class="btn btn-gold btn-sm">Show</button>
+						</form>
+					<?php endif; ?>
+					<?php if (can('bookings')): ?>
+						<form method="GET" action="admin.php#bookings" class="d-flex align-items-center gap-2 flex-wrap">
+							<input type="hidden" name="month" value="<?php echo e($month); ?>">
+							<input type="search" name="q" value="<?php echo e($search); ?>" class="form-control form-control-sm" style="width:200px" placeholder="Search ref or guest" aria-label="Search bookings">
+							<select name="status" class="form-select form-select-sm" style="width:auto" aria-label="Filter by status">
+								<?php foreach (['all' => 'All statuses', 'confirmed' => 'Confirmed', 'checked-in' => 'Checked in', 'completed' => 'Completed', 'cancelled' => 'Cancelled'] as $val => $label): ?>
+									<option value="<?php echo $val; ?>" <?php echo $statusFilter === $val ? 'selected' : ''; ?>><?php echo $label; ?></option>
+								<?php endforeach; ?>
+							</select>
+							<button class="btn btn-gold btn-sm">Search</button>
+						</form>
+					<?php endif; ?>
+				</div>
 			<?php endif; ?>
 		</div>
 	</section>
