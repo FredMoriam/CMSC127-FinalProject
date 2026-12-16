@@ -59,11 +59,106 @@
         <section class="py-5 cream-bg">
             <div class="container">
                 <div id="pageAlert">
-                    <?php if (isset($_GET['booked'])): ?>
+                    <?php if (isset($_GET['booked'])):
+                        include_once 'conn.php';
+                        $bookedRef = trim($_GET['booked']);
+                        $bookedStmt = mysqli_prepare($connection,
+                            "SELECT b.booking_id, b.reference_no, b.status, b.num_guests, b.num_rooms,
+                                    b.check_in_date, b.check_out_date, b.room_subtotal, b.weekend_surcharge,
+                                    b.addons_total, b.service_charge, b.total_amount, b.created_at,
+                                    g.full_name, g.email, g.mobile_number, rt.name AS room_name
+                             FROM booking b
+                             JOIN guest g      ON g.guest_id = b.guest_id
+                             JOIN room_type rt ON rt.room_type_id = b.room_type_id
+                             WHERE b.reference_no = ? LIMIT 1");
+                        mysqli_stmt_bind_param($bookedStmt, "s", $bookedRef);
+                        mysqli_stmt_execute($bookedStmt);
+                        $bookedRow = mysqli_fetch_assoc(mysqli_stmt_get_result($bookedStmt));
+
+                        $bookedAddons = [];
+                        if ($bookedRow) {
+                            $baStmt = mysqli_prepare($connection,
+                                "SELECT a.name, ba.quantity, ba.line_total
+                                 FROM booking_addon ba
+                                 JOIN addon a ON a.addon_id = ba.addon_id
+                                 WHERE ba.booking_id = ?");
+                            mysqli_stmt_bind_param($baStmt, "i", $bookedRow['booking_id']);
+                            mysqli_stmt_execute($baStmt);
+                            $bookedAddons = mysqli_fetch_all(mysqli_stmt_get_result($baStmt), MYSQLI_ASSOC);
+                        }
+                    ?>
                         <div class="alert alert-success alert-dismissible fade show" role="alert">
-                            Booking confirmed! Save your reference number: <strong><?php echo htmlspecialchars($_GET['booked']); ?></strong>.
+                            Booking confirmed! Save your reference number: <strong><?php echo htmlspecialchars($bookedRef); ?></strong>.
                             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                         </div>
+                        <?php if ($bookedRow): ?>
+                            <style>
+                                @media print {
+                                    body * { visibility: hidden; }
+                                    #confirmationReceipt, #confirmationReceipt * { visibility: visible; }
+                                    #confirmationReceipt { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none !important; border: 1px solid #ddd !important; }
+                                    #confirmationReceipt .no-print { display: none !important; }
+                                }
+                            </style>
+                            <div id="confirmationReceipt" class="card info-card p-4 mb-4">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center border-bottom pb-3 mb-3 gap-2">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="logo-circle">V</span>
+                                        <div>
+                                            <div class="fw-bold navy-text">Vicentenium Hotel</div>
+                                            <div class="small text-muted">Booking Confirmation Receipt</div>
+                                        </div>
+                                    </div>
+                                    <div class="text-end">
+                                        <div class="fw-bold navy-text">Ref: <?php echo htmlspecialchars($bookedRow['reference_no']); ?></div>
+                                        <span class="status-label status-<?php echo htmlspecialchars($bookedRow['status']); ?>"><?php echo htmlspecialchars(str_replace('-', ' ', $bookedRow['status'])); ?></span>
+                                    </div>
+                                </div>
+                                <div class="row g-3 small mb-3">
+                                    <div class="col-md-6">
+                                        <div class="mb-1"><strong>Guest:</strong> <?php echo htmlspecialchars($bookedRow['full_name']); ?></div>
+                                        <div class="mb-1"><strong>Email:</strong> <?php echo htmlspecialchars($bookedRow['email']); ?></div>
+                                        <div><strong>Mobile:</strong> <?php echo htmlspecialchars($bookedRow['mobile_number']); ?></div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-1"><strong>Room:</strong> <?php echo htmlspecialchars($bookedRow['room_name']); ?> × <?php echo (int) $bookedRow['num_rooms']; ?></div>
+                                        <div class="mb-1"><strong>Stay:</strong> <?php echo date('M j, Y', strtotime($bookedRow['check_in_date'])); ?> to <?php echo date('M j, Y', strtotime($bookedRow['check_out_date'])); ?></div>
+                                        <div><strong>Guests:</strong> <?php echo (int) $bookedRow['num_guests']; ?> guest/s</div>
+                                    </div>
+                                </div>
+                                <div class="border-top pt-3 small">
+                                    <div class="d-flex justify-content-between mb-1">
+                                        <span>Room Subtotal</span>
+                                        <span>₱<?php echo number_format($bookedRow['room_subtotal'], 2); ?></span>
+                                    </div>
+                                    <?php if ((float) $bookedRow['weekend_surcharge'] > 0): ?>
+                                        <div class="d-flex justify-content-between mb-1">
+                                            <span>Weekend Surcharge</span>
+                                            <span>₱<?php echo number_format($bookedRow['weekend_surcharge'], 2); ?></span>
+                                        </div>
+                                    <?php endif; ?>
+                                    <?php foreach ($bookedAddons as $ba): ?>
+                                        <div class="d-flex justify-content-between mb-1">
+                                            <span>Add-on: <?php echo htmlspecialchars($ba['name']); ?> (×<?php echo (int) $ba['quantity']; ?>)</span>
+                                            <span>₱<?php echo number_format($ba['line_total'], 2); ?></span>
+                                        </div>
+                                    <?php endforeach; ?>
+                                    <div class="d-flex justify-content-between mb-2">
+                                        <span>Service Charge</span>
+                                        <span>₱<?php echo number_format($bookedRow['service_charge'], 2); ?></span>
+                                    </div>
+                                    <div class="d-flex justify-content-between fw-bold fs-6 navy-text border-top pt-2">
+                                        <span>Total Amount</span>
+                                        <span>₱<?php echo number_format($bookedRow['total_amount'], 2); ?></span>
+                                    </div>
+                                </div>
+                                <div class="d-flex justify-content-end mt-3 no-print">
+                                    <button type="button" class="btn btn-navy btn-sm" onclick="window.print()">
+                                        <i class="bi bi-printer me-1"></i>Print Receipt
+                                    </button>
+                                </div>
+                            </div>
+                        <?php endif; ?>
                     <?php elseif (isset($_GET['error'])): ?>
                         <div class="alert alert-danger alert-dismissible fade show" role="alert">
                             Could not save reservation. Please check your dates and make sure the rooms fit your guests.
