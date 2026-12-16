@@ -400,9 +400,12 @@
 
 	<section class="page-header admin-hero" style="background-image: url('images/lobby.jpg');">
 		<div class="container-xl d-flex flex-wrap justify-content-between align-items-end gap-3">
-			<div>
-				<h1 class="h2 mb-1">Good <?php echo (int) date('G') < 12 ? 'morning' : ((int) date('G') < 18 ? 'afternoon' : 'evening'); ?>, <?php echo e($staff['name']); ?></h1>
-				<p class="mb-0"><?php echo date('l, F j, Y'); ?></p>
+			<div class="d-flex align-items-center gap-3">
+				<span class="logo-circle flex-shrink-0" style="width:56px;height:56px;font-size:1.5rem;" aria-hidden="true">V</span>
+				<div>
+					<h1 class="h2 mb-1">Good <?php echo (int) date('G') < 12 ? 'morning' : ((int) date('G') < 18 ? 'afternoon' : 'evening'); ?>, <?php echo e($staff['name']); ?></h1>
+					<p class="mb-0"><?php echo date('l, F j, Y'); ?></p>
+				</div>
 			</div>
 			<?php if (can('money') || can('occupancy') || can('bookings')): ?>
 				<div class="d-flex flex-column align-items-end gap-2">
