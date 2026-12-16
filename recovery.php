@@ -38,6 +38,7 @@
 				<meta charset="UTF-8">
 				<meta name="viewport" content="width=device-width, initial-scale=1.0">
 				<title>403 Forbidden | Vicentenium Hotel</title>
+				<link rel="icon" type="image/svg+xml" href="images/favicon.svg">
 				<link rel="stylesheet" href="vendor/bootstrap/bootstrap.min.css">
 				<link rel="stylesheet" href="css/style.css">
 			</head>
@@ -181,6 +182,7 @@
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>Recovery &amp; Security | Vicentenium Hotel</title>
+	<link rel="icon" type="image/svg+xml" href="images/favicon.svg">
 	<!-- Reuses the same Bootstrap and theme stylesheets as the rest of the site -->
 	<link rel="stylesheet" href="vendor/bootstrap/bootstrap.min.css">
 	<link rel="stylesheet" href="vendor/bootstrap-icons/bootstrap-icons.min.css">
